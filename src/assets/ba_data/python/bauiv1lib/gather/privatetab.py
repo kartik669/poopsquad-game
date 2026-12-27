@@ -585,7 +585,7 @@ class PrivateGatherTab(GatherTab):
                 scale=0.8,
                 color=(0.6, 0.56, 0.6),
                 position=(self._c_width * 0.5, self._c_height * 0.5),
-                text=classicassets.strings.account.not_signed_in,
+                text='Coming soon',
             )
             self._showing_not_signed_in_screen = True
             return
@@ -601,7 +601,7 @@ class PrivateGatherTab(GatherTab):
                 scale=0.8,
                 color=(0.6, 0.56, 0.6),
                 position=(self._c_width * 0.5, self._c_height * 0.5),
-                text=classicassets.strings.gather.v2_account_required,
+                text='Coming soon',
             )
             self._showing_not_signed_in_screen = True
             return

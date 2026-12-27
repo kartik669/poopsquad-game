@@ -783,13 +783,30 @@ void HostSession::DumpFullState(SessionStream* out) {
   }
 }
 
+auto HostSession::HasFilteredVisibilityNodes() const -> bool {
+  if (scene_.exists() && scene_->HasFilteredVisibilityNodes()) {
+    return true;
+  }
+  for (auto&& i : host_activities_) {
+    if (HostActivity* ha = i.get()) {
+      if (Scene* sg = ha->scene()) {
+        if (sg->HasFilteredVisibilityNodes()) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
 void HostSession::GetCorrectionMessages(
-    bool blend, std::vector<std::vector<uint8_t> >* messages) {
+    bool blend, std::vector<std::vector<uint8_t> >* messages,
+    int viewer_client_id) {
   std::vector<uint8_t> message;
 
   // Grab correction for session scene (though there shouldn't be one).
   if (scene_.exists()) {
-    message = scene_->GetCorrectionMessage(blend);
+    message = scene_->GetCorrectionMessage(blend, viewer_client_id);
     if (message.size() > 4) {
       // A correction packet of size 4 is empty; ignore it.
       messages->push_back(message);
@@ -800,7 +817,7 @@ void HostSession::GetCorrectionMessages(
   for (auto&& i : host_activities_) {
     if (HostActivity* ha = i.get()) {
       if (Scene* sg = ha->scene()) {
-        message = sg->GetCorrectionMessage(blend);
+        message = sg->GetCorrectionMessage(blend, viewer_client_id);
         if (message.size() > 4) {
           // A correction packet of size 4 is empty; ignore it.
           messages->push_back(message);

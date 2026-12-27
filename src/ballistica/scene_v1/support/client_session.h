@@ -8,6 +8,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "ballistica/scene_v1/node/node.h"
 #include "ballistica/scene_v1/support/client_controller_interface.h"
 #include "ballistica/scene_v1/support/session.h"
 
@@ -182,6 +183,8 @@ class ClientSession : public Session {
   std::vector<Object::Ref<SceneSound>> sounds_;
   std::vector<Object::Ref<SceneCollisionMesh>> collision_meshes_;
   std::vector<Object::Ref<Material>> materials_;
+  std::unordered_map<int64_t, bool> pending_hidden_by_stream_id_;
+  std::unordered_map<int64_t, Node::BeamData> pending_beam_by_stream_id_;
 };
 
 }  // namespace ballistica::scene_v1

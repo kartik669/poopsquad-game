@@ -347,7 +347,7 @@ class GetTokensWindow(bui.MainWindow):
                 toolbar_visibility=(
                     'menu_tokens'
                     if uiscale is bui.UIScale.SMALL
-                    else 'menu_full'
+                    else 'menu_minimal'
                 ),
                 toolbar_cancel_button_style=(
                     'close' if auxiliary_style else 'back'

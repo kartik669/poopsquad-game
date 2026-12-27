@@ -210,7 +210,7 @@ class TournamentScoresWindow(PopupWindow):
                     bui.widget(edit=txt, up_widget=self._cancel_button)
 
     def _show_player_info(self, entry: Any, textwidget: bui.Widget) -> None:
-        from bauiv1lib.account.viewer import AccountViewerWindow
+        pass
 
         # For the moment we only work if a single player-info is
         # present.

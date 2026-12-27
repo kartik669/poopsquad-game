@@ -187,6 +187,9 @@ class RendererGL : public Renderer {
   void VREyeRenderBegin() override;
   void CardboardDisableScissor() override;
   void CardboardEnableScissor() override;
+  void PushSubViewport(RenderTarget* target, float nl, float nb, float nw,
+                       float nh) override;
+  void PopSubViewport(RenderTarget* target) override;
   void RenderFrameDefEnd() override;
 
 #if BA_VR_BUILD

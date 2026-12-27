@@ -787,24 +787,23 @@ static auto PyBroadcastMessage(PyObject* self, PyObject* args, PyObject* keywds)
       auto [wire, parsed] = SceneV1Python::BuildLangStrWireValue(
           message_obj, ContextRefSceneV1::FromCurrent().GetHostSession());
 
-      // FIXME: for now we just do bottom messages.
-      if (texture == nullptr && !top) {
-        output_stream->ScreenMessageBottom(wire, color.x, color.y, color.z);
-      } else if (top && texture != nullptr && tint_texture != nullptr) {
+      if (top && texture != nullptr) {
+        SceneTexture* actual_tint_texture =
+            tint_texture ? tint_texture : texture;
         if (texture->scene() != context_scene) {
           throw Exception("Texture is not from the current context_ref.",
                           PyExcType::kContext);
         }
-        if (tint_texture->scene() != context_scene)
+        if (actual_tint_texture->scene() != context_scene) {
           throw Exception("Tint-texture is not from the current context_ref.",
                           PyExcType::kContext);
+        }
         output_stream->ScreenMessageTop(
-            wire, color.x, color.y, color.z, texture, tint_texture,
+            wire, color.x, color.y, color.z, texture, actual_tint_texture,
             tint_color.x, tint_color.y, tint_color.z, tint2_color.x,
             tint2_color.y, tint2_color.z);
       } else {
-        g_core->logging->Log(LogName::kBaNetworking, LogLevel::kError,
-                             "Unhandled screenmessage output_stream case.");
+        output_stream->ScreenMessageBottom(wire, color.x, color.y, color.z);
       }
     }
 
@@ -1817,6 +1816,214 @@ static PyMethodDef PyReloadHooksDef = {
     "native layer to see your changes.",
 };
 
+// ------------------------- set_node_visibility ------------------------------
+
+static auto PySetNodeVisibility(PyObject* self, PyObject* args,
+                                PyObject* keywds) -> PyObject* {
+  BA_PYTHON_TRY;
+  BA_PRECONDITION(g_base->InLogicThread());
+  PyObject* node_obj;
+  int only_client_id{-2};
+  int only_local_slot{-1};
+  static const char* kwlist[] = {"node", "only_client_id", "only_local_slot",
+                                 nullptr};
+  if (!PyArg_ParseTupleAndKeywords(args, keywds, "O|ii",
+                                   const_cast<char**>(kwlist), &node_obj,
+                                   &only_client_id, &only_local_slot)) {
+    return nullptr;
+  }
+  Node* n = SceneV1Python::GetPyNode(node_obj, true, false);
+  if (n != nullptr) {
+    n->set_visible_only_client_id(only_client_id);
+    n->set_visible_only_local_slot(only_local_slot);
+    if (SessionStream* os = n->scene()->GetSceneStream()) {
+      os->SyncNodeVisibilityToClients(n);
+    }
+  }
+  Py_RETURN_NONE;
+  BA_PYTHON_CATCH;
+}
+
+static PyMethodDef PySetNodeVisibilityDef = {
+    "set_node_visibility",            // name
+    (PyCFunction)PySetNodeVisibility, // method
+    METH_VARARGS | METH_KEYWORDS,     // flags
+
+    "set_node_visibility(node: bascenev1.Node, only_client_id: int = -2,\n"
+    "  only_local_slot: int = -1) -> None\n"
+    "\n"
+    "Restrict rendering & dynamics updates for a node to specific viewers.",
+};
+
+// -------------------------- set_viewer_filter -------------------------------
+
+static auto PySetViewerFilter(PyObject* self, PyObject* args, PyObject* keywds)
+    -> PyObject* {
+  BA_PYTHON_TRY;
+  BA_PRECONDITION(g_base->InLogicThread());
+  int client_id{-1};
+  int local_slot{-1};
+  static const char* kwlist[] = {"client_id", "local_slot", nullptr};
+  if (!PyArg_ParseTupleAndKeywords(args, keywds, "|ii",
+                                   const_cast<char**>(kwlist), &client_id,
+                                   &local_slot)) {
+    return nullptr;
+  }
+  g_base->graphics->SetViewerFilter(client_id, local_slot);
+  Py_RETURN_NONE;
+  BA_PYTHON_CATCH;
+}
+
+static PyMethodDef PySetViewerFilterDef = {
+    "set_viewer_filter",             // name
+    (PyCFunction)PySetViewerFilter,  // method
+    METH_VARARGS | METH_KEYWORDS,    // flags
+
+    "set_viewer_filter(client_id: int = -1, local_slot: int = -1) -> None\n"
+    "\n"
+    "Set active single-viewport viewer filter.",
+};
+
+// ----------------------- set_splitscreen_viewports --------------------------
+
+static auto PySetSplitscreenViewports(PyObject* self, PyObject* args,
+                                      PyObject* keywds) -> PyObject* {
+  BA_PYTHON_TRY;
+  BA_PRECONDITION(g_base->InLogicThread());
+  PyObject* list_obj;
+  static const char* kwlist[] = {"viewports", nullptr};
+  if (!PyArg_ParseTupleAndKeywords(args, keywds, "O",
+                                   const_cast<char**>(kwlist), &list_obj)) {
+    return nullptr;
+  }
+  std::vector<base::SplitViewportSpec> specs;
+  PythonRef seq(PySequence_Fast(list_obj, "Expected a sequence of viewports"),
+                PythonRef::kSteal);
+  if (!seq.exists()) {
+    return nullptr;
+  }
+  Py_ssize_t count = PySequence_Fast_GET_SIZE(seq.get());
+  PyObject** items = PySequence_Fast_ITEMS(seq.get());
+  for (Py_ssize_t i = 0; i < count; ++i) {
+    float l, b, w, h;
+    int slot;
+    float cx, cy, cz, tx, ty, tz;
+    if (!PyArg_ParseTuple(items[i], "ffffi(fff)(fff)", &l, &b, &w, &h, &slot,
+                          &cx, &cy, &cz, &tx, &ty, &tz)) {
+      return nullptr;
+    }
+    base::SplitViewportSpec sp;
+    sp.l = l;
+    sp.b = b;
+    sp.w = w;
+    sp.h = h;
+    sp.local_slot = slot;
+    sp.cam_pos = Vector3f(cx, cy, cz);
+    sp.cam_target = Vector3f(tx, ty, tz);
+    specs.push_back(sp);
+  }
+  g_base->graphics->SetSplitViewports(specs);
+  Py_RETURN_NONE;
+  BA_PYTHON_CATCH;
+}
+
+static PyMethodDef PySetSplitscreenViewportsDef = {
+    "set_splitscreen_viewports",             // name
+    (PyCFunction)PySetSplitscreenViewports,  // method
+    METH_VARARGS | METH_KEYWORDS,            // flags
+
+    "set_splitscreen_viewports(viewports: list) -> None\n"
+    "\n"
+    "Configure per-player split-screen sub-viewports for local multiplayer.",
+};
+
+// ----------------------- resync_physics_corrections -------------------------
+
+static auto PyResyncPhysicsCorrections(PyObject* self, PyObject* args,
+                                       PyObject* keywds) -> PyObject* {
+  BA_PYTHON_TRY;
+  BA_PRECONDITION(g_base->InLogicThread());
+  int blend{0};
+  static const char* kwlist[] = {"blend", nullptr};
+  if (!PyArg_ParseTupleAndKeywords(args, keywds, "|p",
+                                   const_cast<char**>(kwlist), &blend)) {
+    return nullptr;
+  }
+  if (HostSession* hs =
+          ContextRefSceneV1::FromAppForegroundContext().GetHostSession()) {
+    if (SessionStream* os = hs->GetSceneStream()) {
+      os->SendPhysicsCorrection(static_cast<bool>(blend));
+    }
+  }
+  Py_RETURN_NONE;
+  BA_PYTHON_CATCH;
+}
+
+static PyMethodDef PyResyncPhysicsCorrectionsDef = {
+    "resync_physics_corrections",             // name
+    (PyCFunction)PyResyncPhysicsCorrections,  // method
+    METH_VARARGS | METH_KEYWORDS,             // flags
+
+    "resync_physics_corrections(blend: bool = False) -> None\n"
+    "\n"
+    "Force immediate physics/dynamics resync to all connected clients.",
+};
+
+// ---------------------------- set_node_beam ---------------------------------
+
+static auto PySetNodeBeam(PyObject* self, PyObject* args, PyObject* keywds)
+    -> PyObject* {
+  BA_PYTHON_TRY;
+  BA_PRECONDITION(g_base->InLogicThread());
+  PyObject* node_obj;
+  PyObject* pts_obj;
+  float r{1.0f}, g{1.0f}, b{1.0f}, a{0.9f}, width{0.05f};
+  static const char* kwlist[] = {"node", "points", "color", "width", "opacity",
+                                 nullptr};
+  if (!PyArg_ParseTupleAndKeywords(args, keywds, "OO|(fff)ff",
+                                   const_cast<char**>(kwlist), &node_obj,
+                                   &pts_obj, &r, &g, &b, &width, &a)) {
+    return nullptr;
+  }
+  Node* n = SceneV1Python::GetPyNode(node_obj, true, false);
+  if (n != nullptr) {
+    std::vector<Vector3f> pts;
+    PythonRef seq(PySequence_Fast(pts_obj, "Expected sequence of (x,y,z) points"),
+                  PythonRef::kSteal);
+    if (!seq.exists()) {
+      return nullptr;
+    }
+    Py_ssize_t count = PySequence_Fast_GET_SIZE(seq.get());
+    PyObject** items = PySequence_Fast_ITEMS(seq.get());
+    pts.reserve(static_cast<size_t>(count));
+    for (Py_ssize_t i = 0; i < count; ++i) {
+      float x, y, z;
+      if (!PyArg_ParseTuple(items[i], "fff", &x, &y, &z)) {
+        return nullptr;
+      }
+      pts.emplace_back(x, y, z);
+    }
+    n->SetBeam(std::move(pts), r, g, b, a, width);
+    if (SessionStream* os = n->scene()->GetSceneStream()) {
+      os->SyncNodeBeamToClients(n);
+    }
+  }
+  Py_RETURN_NONE;
+  BA_PYTHON_CATCH;
+}
+
+static PyMethodDef PySetNodeBeamDef = {
+    "set_node_beam",             // name
+    (PyCFunction)PySetNodeBeam,  // method
+    METH_VARARGS | METH_KEYWORDS,  // flags
+
+    "set_node_beam(node: bascenev1.Node, points: list,\n"
+    "  color: tuple[float, float, float] = (1.0, 1.0, 1.0),\n"
+    "  width: float = 0.05, opacity: float = 0.9) -> None\n"
+    "\n"
+    "Assign a segmented 3D laser/ricochet guide polyline to a node.",
+};
+
 // -----------------------------------------------------------------------------
 
 auto PythonMethodsScene::GetMethods() -> std::vector<PyMethodDef> {
@@ -1860,6 +2067,11 @@ auto PythonMethodsScene::GetMethods() -> std::vector<PyMethodDef> {
       PyProtocolVersionDef,
       PyGetNodeAttrTablesDef,
       PyReloadHooksDef,
+      PySetNodeVisibilityDef,
+      PySetViewerFilterDef,
+      PySetSplitscreenViewportsDef,
+      PyResyncPhysicsCorrectionsDef,
+      PySetNodeBeamDef,
   };
 }
 

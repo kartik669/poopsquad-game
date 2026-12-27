@@ -586,36 +586,8 @@ class StoreSubsystem:
 
     def get_unowned_maps(self) -> list[str]:
         """Return the list of local maps not owned by the current account."""
-        classic = babase.app.classic
-        purchases = classic.purchases if classic is not None else frozenset()
-        unowned_maps: set[str] = set()
-        if babase.app.env.gui:
-            for map_section in self.get_store_layout()['maps']:
-                for mapitem in map_section['items']:
-                    if mapitem not in purchases:
-                        m_info = self.get_store_item(mapitem)
-                        unowned_maps.add(m_info['map_type'].name)
-        return sorted(unowned_maps)
+        return []
 
     def get_unowned_game_types(self) -> set[type[bascenev1.GameActivity]]:
         """Return present game types not owned by the current account."""
-        try:
-            classic = babase.app.classic
-            purchases = (
-                classic.purchases if classic is not None else frozenset()
-            )
-            unowned_games: set[type[bascenev1.GameActivity]] = set()
-            if babase.app.env.gui:
-                for section in self.get_store_layout()['minigames']:
-                    for mname in section['items']:
-                        if mname.startswith('upgrades.'):
-                            # Ignore things like infinite onslaught which
-                            # aren't actually game types.
-                            continue
-                        if mname not in purchases:
-                            m_info = self.get_store_item(mname)
-                            unowned_games.add(m_info['gametype'])
-            return unowned_games
-        except Exception:
-            logging.exception('Error calcing un-owned games.')
-            return set()
+        return set()

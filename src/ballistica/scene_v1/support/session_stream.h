@@ -100,6 +100,9 @@ class SessionStream : public Object, public ClientControllerInterface {
   /// stream: subsequent asset adds emit compact indexed refs against it
   /// (kAdd*Indexed) for package-housed assets.
   void DeclareAssetPackages(const std::vector<std::string>& table);
+  void SyncNodeVisibilityToClients(Node* node);
+  void SyncNodeBeamToClients(Node* node);
+  void SendPhysicsCorrection(bool blend);
 
  private:
   // Make sure various components are part of our stream.
@@ -135,7 +138,6 @@ class SessionStream : public Object, public ClientControllerInterface {
   std::vector<std::string> declared_packages_;
 
   void ShipSessionCommandsMessage();
-  void SendPhysicsCorrection(bool blend);
   void EndCommand(bool is_time_set = false);
   void WriteString(const std::string& s);
   void WriteFloat(float val);

@@ -111,10 +111,12 @@ void Renderer::RenderFrameDef(FrameDef* frame_def) {
   VRUpdateForEyeRender(frame_def);
 #endif  // BA_VR_BUILD
 
+  bool split_mode = (frame_def->active_split_pass_count() > 0);
+
   // In higher-quality modes we draw the world into the camera buffer
   // which we'll later render into the backing buffer with depth-of-field
   // and other stuff added.
-  if (camera_render_target_.exists()) {
+  if (!split_mode && camera_render_target_.exists()) {
     DrawWorldToCameraBuffer(frame_def);
   }
 
@@ -130,7 +132,7 @@ void Renderer::RenderFrameDef(FrameDef* frame_def) {
     backing = screen_render_target();
   }
 
-  bool backing_needs_clear = frame_def->needs_clear();
+  bool backing_needs_clear = split_mode ? true : frame_def->needs_clear();
 #if BA_VARIANT_CARDBOARD
   // On cardboard, our two eyes are drawn into the same FBO,
   // so we can't invalidate the buffer when drawing our second eye
@@ -142,6 +144,38 @@ void Renderer::RenderFrameDef(FrameDef* frame_def) {
   }
 #endif
   backing->DrawBegin(backing_needs_clear);
+
+  if (split_mode) {
+    auto& groups = frame_def->split_pass_groups();
+    size_t count = frame_def->active_split_pass_count();
+    for (size_t i = 0; i < count; ++i) {
+      const auto& g = groups[i];
+      PushSubViewport(backing, g.spec.l, g.spec.b, g.spec.w, g.spec.h);
+      SetDepthWriting(true);
+      SetDepthTesting(true);
+      g.beauty_pass->Render(backing, false);
+      g.beauty_pass_bg->Render(backing, false);
+      SetDepthWriting(false);
+      g.beauty_pass_bg->Render(backing, true);
+      g.beauty_pass->Render(backing, true);
+      g.overlay_3d_pass->Render(backing, true);
+      PopSubViewport(backing);
+    }
+    SetDepthWriting(true);
+    SetDrawAtEqualDepth(true);
+    frame_def->overlay_front_pass()->Render(backing, false);
+    frame_def->overlay_pass()->Render(backing, false);
+    PopGroupMarker();
+    PushGroupMarker("Backing Transparent Pass");
+    SetDepthWriting(false);
+    SetDrawAtEqualDepth(true);
+    frame_def->overlay_pass()->Render(backing, true);
+    frame_def->overlay_front_pass()->Render(backing, true);
+    DrawDebug();
+    PopGroupMarker();
+    RenderFrameDefEnd();
+    return;
+  }
 
   bool overlays_in_3d = g_core->vr_mode();
   bool overlays_in_2d = !overlays_in_3d;

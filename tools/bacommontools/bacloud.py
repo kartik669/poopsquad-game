@@ -361,7 +361,7 @@ def _install_termination_handler() -> None:
 
     try:
         signal.signal(signal.SIGTERM, _on_term)
-    except ValueError, OSError:
+    except (ValueError, OSError):
         # Not the main thread, or a platform without it. The default
         # disposition still exits; we just don't get to say goodbye.
         pass
@@ -881,7 +881,7 @@ class App:
             fnametmp = f'{fname}.tmp'
             with open(fnametmp, 'wb') as outfile:
                 outfile.write(data)
-            os.rename(fnametmp, fname)
+            os.replace(fnametmp, fname)
 
     def _handle_dir_prune_empty(self, prunedir: str) -> None:
         """Handle pruning empty directories."""

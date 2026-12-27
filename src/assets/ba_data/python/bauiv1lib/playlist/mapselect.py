@@ -69,7 +69,7 @@ class PlaylistMapSelectWindow(bui.MainWindow):
                 toolbar_visibility=(
                     'menu_minimal_no_back'
                     if uiscale is bui.UIScale.SMALL
-                    else 'menu_full'
+                    else 'menu_minimal'
                 ),
             ),
             transition=transition,
@@ -297,7 +297,7 @@ class PlaylistMapSelectWindow(bui.MainWindow):
         from bauiv1lib.docui import DocUIWindow
         from bauiv1lib.connectivity import wait_for_connectivity
         from bauiv1lib.store import StoreUIController
-        from bauiv1lib.account.signin import show_sign_in_prompt
+        pass
 
         # No-op if we're not in control.
         if not self.main_window_has_control():
@@ -307,7 +307,7 @@ class PlaylistMapSelectWindow(bui.MainWindow):
         assert plus is not None
 
         if plus.accounts.primary is None:
-            show_sign_in_prompt()
+            None
             return
 
         self._selected_get_more_maps = True

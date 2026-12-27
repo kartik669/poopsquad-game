@@ -22,6 +22,7 @@ from babase._assetsubsystem import (
     AssetClientTooOldError,
     AssetContentError,
     AssetResolveAbortedError,
+    AssetResolveError,
     make_progress_reporter,
 )
 
@@ -316,8 +317,24 @@ class ConstructAppMode(AppMode):
         failure (we already tried signing in).
         """
         from babase import builtinassets
+        from babase._asset_packages import builtin_asset_package_apverids
 
         strs = builtinassets.strings.assets
+        try:
+            await assets.resolve(
+                required,
+                allow_downloads=False,
+                on_progress=make_progress_reporter(self._on_resolve_progress),
+            )
+            return _ResolveOutcome.SUCCESS
+        except AssetResolveError as offline_exc:
+            logger.info(
+                'Construct-mode offline resolve incomplete (%s);'
+                ' attempting online resolve.',
+                offline_exc,
+            )
+            strip_exception_tracebacks(offline_exc)
+
         try:
             await assets.resolve(
                 required,
@@ -349,12 +366,21 @@ class ConstructAppMode(AppMode):
             self._fail(strs.access_denied_guidance(detail=detail))
             strip_exception_tracebacks(exc)
         except AssetClientTooOldError as exc:
-            # This build can't address the server's current asset
-            # manifests; updating is the only fix (Retry won't help, but
-            # it's harmless). Prefer the server's own wording.
-            logger.warning('Construct-mode: client too old for assets: %s', exc)
-            self._fail(exc.server_message or strs.client_too_old)
+            # Allow offline bundled assets to boot even if upstream cloud rejects old builds.
+            logger.warning('Construct-mode: client too old for online assets (%s); continuing with bundled assets.', exc)
             strip_exception_tracebacks(exc)
+            builtins = [p for p in required if p in builtin_asset_package_apverids()]
+            if builtins:
+                try:
+                    await assets.resolve(
+                        builtins,
+                        allow_downloads=False,
+                        on_progress=make_progress_reporter(self._on_resolve_progress),
+                    )
+                    return _ResolveOutcome.SUCCESS
+                except AssetResolveError as fb_exc:
+                    strip_exception_tracebacks(fb_exc)
+            self._fail(exc.server_message or strs.client_too_old)
         except AssetContentError as exc:
             # A source asset in the package failed to build — something
             # its author can fix. Surface the server's message verbatim;

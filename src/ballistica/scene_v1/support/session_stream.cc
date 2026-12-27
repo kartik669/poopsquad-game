@@ -415,8 +415,76 @@ void SessionStream::AddMessageToReplay(const std::vector<uint8_t>& message) {
   replay_writer_->PushAddMessageToReplayCall(message);
 }
 
+void SessionStream::SyncNodeVisibilityToClients(Node* node) {
+  assert(node);
+  if (!host_session_ || node->stream_id() < 0) {
+    return;
+  }
+  auto sid = static_cast<int32_t>(node->stream_id());
+  for (auto& connection : connections_to_clients_) {
+    bool vis = node->IsVisibleToViewer(connection->id(), -1);
+    std::vector<uint8_t> msg(6);
+    msg[0] = BA_MESSAGE_POOPSQUAD_VISIBILITY;
+    memcpy(msg.data() + 1, &sid, sizeof(sid));
+    msg[5] = static_cast<uint8_t>(vis ? 0 : 1);
+    connection->SendReliableMessage(msg);
+  }
+}
+
+void SessionStream::SyncNodeBeamToClients(Node* node) {
+  assert(node);
+  if (!host_session_ || node->stream_id() < 0 || connections_to_clients_.empty()) {
+    return;
+  }
+  auto sid = static_cast<int32_t>(node->stream_id());
+  const auto& bd = node->beam_data();
+  uint16_t count = static_cast<uint16_t>(
+      std::min<size_t>(bd.points.size(), 64));
+
+  for (auto& connection : connections_to_clients_) {
+    bool vis = node->IsVisibleToViewer(connection->id(), -1);
+    uint16_t send_count = vis ? count : 0;
+    size_t header_sz = 1 + 4 + 5 * 4 + 2;
+    std::vector<uint8_t> msg(header_sz + send_count * 12);
+    size_t off = 0;
+    msg[off++] = BA_MESSAGE_POOPSQUAD_BEAM;
+    memcpy(msg.data() + off, &sid, 4);
+    off += 4;
+    float params[5] = {bd.r, bd.g, bd.b, bd.a, bd.width};
+    memcpy(msg.data() + off, params, 20);
+    off += 20;
+    memcpy(msg.data() + off, &send_count, 2);
+    off += 2;
+    for (uint16_t i = 0; i < send_count; ++i) {
+      float xyz[3] = {bd.points[i].x, bd.points[i].y, bd.points[i].z};
+      memcpy(msg.data() + off, xyz, 12);
+      off += 12;
+    }
+    connection->SendReliableMessage(msg);
+  }
+}
+
 void SessionStream::SendPhysicsCorrection(bool blend) {
   assert(host_session_);
+
+  if (!connections_to_clients_.empty()
+      && host_session_->HasFilteredVisibilityNodes()) {
+    for (auto& connection : connections_to_clients_) {
+      std::vector<std::vector<uint8_t> > messages;
+      host_session_->GetCorrectionMessages(blend, &messages, connection->id());
+      for (auto& message : messages) {
+        connection->SendReliableMessage(message);
+      }
+    }
+    if (writing_replay_) {
+      std::vector<std::vector<uint8_t> > messages;
+      host_session_->GetCorrectionMessages(blend, &messages, -2);
+      for (auto& message : messages) {
+        AddMessageToReplay(message);
+      }
+    }
+    return;
+  }
 
   std::vector<std::vector<uint8_t> > messages;
   host_session_->GetCorrectionMessages(blend, &messages);

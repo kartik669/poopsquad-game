@@ -88,7 +88,7 @@ class PlayWindow(bui.MainWindow):
             root_widget=bui.containerwidget(
                 size=(width, height),
                 toolbar_visibility=(
-                    'menu_full'
+                    'menu_minimal'
                     if playlist_select_context is None
                     else 'menu_minimal'
                 ),
@@ -150,11 +150,11 @@ class PlayWindow(bui.MainWindow):
             if uiscale is bui.UIScale.SMALL and playlist_select_context is None
             else -20
         )
-        scl = 0.75 if self._playlist_select_context is None else 0.68
+        scl = 0.56 if self._playlist_select_context is None else 0.68
         v = height * 0.5 - button_height * scl * 0.5 + ynudge
         clr = (0.6, 0.7, 0.6, 1.0)
 
-        bcount = 3 if self._playlist_select_context is None else 2
+        bcount = 4 if self._playlist_select_context is None else 2
 
         total_b_width = (
             bcount * button_width * scl + (bcount - 1) * button_spacing
@@ -179,10 +179,81 @@ class PlayWindow(bui.MainWindow):
         )
         self._eyes_mesh = classicassets.meshes.plastic_eyes_transparent.get()
 
+        self._poopsquad_button: bui.Widget | None = None
         self._coop_button: bui.Widget | None = None
 
-        # Only show coop button in regular variant.
+        # Only show PoopSquad Survival and Tournaments in regular variant.
         if self._playlist_select_context is None:
+            self._poopsquad_button = pbtn = bui.buttonwidget(
+                parent=self._root_widget,
+                id=f'{self.main_window_id_prefix}|poopsquad',
+                position=(hoffs, v),
+                size=(
+                    scl * button_width,
+                    scl * button_height,
+                ),
+                extra_touch_border_scale=0.1,
+                autoselect=True,
+                color=(0.18, 0.68, 0.24),
+                label='',
+                button_type='square',
+                on_activate_call=self._play_poopsquad_survival,
+            )
+            self._draw_dude(
+                0,
+                pbtn,
+                hoffs,
+                v,
+                scl,
+                position=(145, 34),
+                color=(0.25, 1.0, 0.35),
+            )
+            self._draw_dude(
+                1,
+                pbtn,
+                hoffs,
+                v,
+                scl,
+                position=(205, 56),
+                color=(1.0, 0.85, 0.2),
+            )
+            self._draw_dude(
+                2,
+                pbtn,
+                hoffs,
+                v,
+                scl,
+                position=(255, 32),
+                color=(1.0, 0.35, 0.25),
+            )
+            bui.textwidget(
+                parent=self._root_widget,
+                draw_controller=pbtn,
+                position=(hoffs + scl * (-10), v + scl * 98),
+                size=(scl * button_width, scl * 50),
+                text='PoopSquad\nSurvival',
+                maxwidth=scl * button_width * 0.78,
+                res_scale=1.5,
+                h_align='center',
+                v_align='center',
+                color=(0.75, 1.0, 0.75, 1.0),
+                scale=scl * 1.25,
+            )
+            bui.textwidget(
+                parent=self._root_widget,
+                draw_controller=pbtn,
+                position=(hoffs + scl * (-10), v + (scl * 48)),
+                size=(scl * button_width, scl * 30),
+                text='2-12 players',
+                h_align='center',
+                v_align='center',
+                scale=0.83 * scl,
+                flatness=1.0,
+                maxwidth=scl * button_width * 0.7,
+                color=(0.78, 1.0, 0.78, 1.0),
+            )
+            hoffs += scl * button_width + button_spacing
+
             self._coop_button = btn = bui.buttonwidget(
                 parent=self._root_widget,
                 id=f'{self.main_window_id_prefix}|coop',
@@ -195,7 +266,7 @@ class PlayWindow(bui.MainWindow):
                 autoselect=True,
                 label='',
                 button_type='square',
-                on_activate_call=self._coop,
+                on_activate_call=self._tournaments,
             )
 
             if uiscale is bui.UIScale.SMALL:
@@ -242,21 +313,14 @@ class PlayWindow(bui.MainWindow):
             self._draw_dude(
                 3, btn, hoffs, v, scl, position=(255, 57), color=(0.7, 0.3, 1.0)
             )
-            bui.imagewidget(
-                parent=self._root_widget,
-                draw_controller=btn,
-                position=(hoffs + scl * 230, v + scl * 153),
-                size=(scl * 115, scl * 115),
-                texture=self._lineup_tex,
-                mesh_transparent=angry_computer_transparent_mesh,
-            )
+            # Removed angry computer from tournament button
 
             bui.textwidget(
                 parent=self._root_widget,
                 draw_controller=btn,
                 position=(hoffs + scl * (-10), v + scl * 95),
                 size=(scl * button_width, scl * 50),
-                text=classicassets.strings.play_modes.single_player_coop,
+                text='Tournaments',
                 maxwidth=scl * button_width * 0.7,
                 res_scale=1.5,
                 h_align='center',
@@ -270,7 +334,7 @@ class PlayWindow(bui.MainWindow):
                 draw_controller=btn,
                 position=(hoffs + scl * (-10), v + (scl * 54)),
                 size=(scl * button_width, scl * 30),
-                text=classicassets.strings.play.one_to_four_players,
+                text='2-12 players',
                 h_align='center',
                 v_align='center',
                 scale=0.83 * scl,
@@ -504,7 +568,7 @@ class PlayWindow(bui.MainWindow):
             draw_controller=btn,
             position=(hoffs + scl * (-10), v + (scl * 54)),
             size=(scl * button_width, scl * 30),
-            text=classicassets.strings.play.two_to_eight_players,
+            text='2-12 players',
             h_align='center',
             v_align='center',
             scale=0.83 * scl,
@@ -517,7 +581,7 @@ class PlayWindow(bui.MainWindow):
             bui.containerwidget(
                 edit=self._root_widget,
                 selected_child=(
-                    self._coop_button
+                    self._poopsquad_button
                     if self._playlist_select_context is None
                     else self._teams_button
                 ),
@@ -526,7 +590,7 @@ class PlayWindow(bui.MainWindow):
             bui.containerwidget(
                 edit=self._root_widget,
                 selected_child=(
-                    self._coop_button
+                    self._poopsquad_button
                     if self._playlist_select_context is None
                     else self._teams_button
                 ),
@@ -557,29 +621,55 @@ class PlayWindow(bui.MainWindow):
     def _preload_modules() -> None:
         """Preload modules we use; avoids hitches (called in bg thread)."""
         import bauiv1lib.mainmenu as _unused1
-        import bauiv1lib.account as _unused2
-        import bauiv1lib.coop.browser as _unused3
+        pass
+        pass
         import bauiv1lib.playlist.browser as _unused4
 
-    def _coop(self) -> None:
-        # pylint: disable=cyclic-import
-        from bauiv1lib.account.signin import show_sign_in_prompt
-        from bauiv1lib.coop.browser import CoopBrowserWindow
+    def _play_poopsquad_survival(self) -> None:
+        import bascenev1 as bs
 
-        # no-op if we're not currently in control.
         if not self.main_window_has_control():
             return
 
-        plus = bui.app.plus
-        assert plus is not None
+        cfg = bui.app.config
+        playlists = cfg.setdefault('Free-for-All Playlists', {})
+        if isinstance(playlists, dict):
+            playlists['PoopSquad Survival'] = [
+                {
+                    'settings': {
+                        'Aim Timer': 6.5,
+                        'Progressive Shrink': True,
+                        'map': 'PoopSquad Arena',
+                    },
+                    'type': (
+                        'bascenev1lib.game.poopsquad_survival.'
+                        'PoopSquadSurvivalGame'
+                    ),
+                }
+            ]
+        cfg['Free-for-All Playlist Selection'] = 'PoopSquad Survival'
+        cfg['Free-for-All Max Players'] = 12
+        cfg['Show Tutorial'] = False
+        cfg.commit()
 
-        if plus.get_v1_account_state() != 'signed_in':
-            show_sign_in_prompt(origin_widget=self._coop_button)
+        if bs.app.classic is not None:
+            bs.app.classic.save_ui_state()
+
+        self.main_window_close(transition='out_left')
+        bs.new_host_session(bs.FreeForAllSession)
+
+    def _tournaments(self) -> None:
+        import bascenev1 as bs
+        from bascenev1lib.game.tournament import TournamentSession
+
+        if not self.main_window_has_control():
             return
 
-        self.main_window_replace(
-            lambda: CoopBrowserWindow(origin_widget=self._coop_button)
-        )
+        if bs.app.classic is not None:
+            bs.app.classic.save_ui_state()
+
+        self.main_window_close(transition='out_left')
+        bs.new_host_session(TournamentSession)
 
     def _team_tourney(self) -> None:
         # pylint: disable=cyclic-import

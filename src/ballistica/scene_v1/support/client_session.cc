@@ -227,6 +227,8 @@ void ClientSession::ClearSessionObjs() {
   base_time_buffered_ = 0;
   asset_package_table_.clear();
   asset_index_keys_cache_.clear();
+  pending_hidden_by_stream_id_.clear();
+  pending_beam_by_stream_id_.clear();
 }
 
 auto ClientSession::ResolveIndexedAssetRef_(int32_t pkg_index,
@@ -604,6 +606,15 @@ void ClientSession::Update(int time_advance_millisecs, double time_advance) {
             base::ScopedSetContext ssc(this);
             nodes_[id] = scene->NewNode(node_type->name(), "", nullptr);
             nodes_[id]->set_stream_id(id);
+            auto vis_it = pending_hidden_by_stream_id_.find(id);
+            if (vis_it != pending_hidden_by_stream_id_.end()) {
+              nodes_[id]->set_hidden_on_client(vis_it->second);
+            }
+            auto beam_it = pending_beam_by_stream_id_.find(id);
+            if (beam_it != pending_beam_by_stream_id_.end()) {
+              const auto& bd = beam_it->second;
+              nodes_[id]->SetBeam(bd.points, bd.r, bd.g, bd.b, bd.a, bd.width);
+            }
           }
           break;
         }
@@ -1430,6 +1441,60 @@ void ClientSession::HandleSessionMessage(const std::vector<uint8_t>& buffer) {
       std::vector<uint8_t> buffer_out = buffer;
       buffer_out[0] = static_cast<uint8_t>(SessionCommand::kDynamicsCorrection);
       AddCommand(buffer_out);
+      break;
+    }
+
+    case BA_MESSAGE_POOPSQUAD_VISIBILITY: {
+      if (buffer.size() == 6) {
+        int32_t stream_id = -1;
+        memcpy(&stream_id, buffer.data() + 1, sizeof(stream_id));
+        bool hidden = (buffer[5] != 0);
+        if (stream_id >= 0) {
+          pending_hidden_by_stream_id_[stream_id] = hidden;
+          if (static_cast<size_t>(stream_id) < nodes_.size()
+              && nodes_[stream_id].exists()) {
+            nodes_[stream_id]->set_hidden_on_client(hidden);
+          }
+        }
+      }
+      break;
+    }
+
+    case BA_MESSAGE_POOPSQUAD_BEAM: {
+      size_t header_sz = 1 + 4 + 20 + 2;
+      if (buffer.size() >= header_sz) {
+        size_t off = 1;
+        int32_t stream_id = -1;
+        memcpy(&stream_id, buffer.data() + off, 4);
+        off += 4;
+        float params[5]{};
+        memcpy(params, buffer.data() + off, 20);
+        off += 20;
+        uint16_t count{};
+        memcpy(&count, buffer.data() + off, 2);
+        off += 2;
+        if (stream_id >= 0 && buffer.size() >= off + count * 12) {
+          Node::BeamData bd;
+          bd.r = params[0];
+          bd.g = params[1];
+          bd.b = params[2];
+          bd.a = params[3];
+          bd.width = params[4];
+          bd.points.reserve(count);
+          for (uint16_t i = 0; i < count; ++i) {
+            float xyz[3]{};
+            memcpy(xyz, buffer.data() + off, 12);
+            off += 12;
+            bd.points.emplace_back(xyz[0], xyz[1], xyz[2]);
+          }
+          pending_beam_by_stream_id_[stream_id] = bd;
+          if (static_cast<size_t>(stream_id) < nodes_.size()
+              && nodes_[stream_id].exists()) {
+            nodes_[stream_id]->SetBeam(std::move(bd.points), bd.r, bd.g, bd.b,
+                                       bd.a, bd.width);
+          }
+        }
+      }
       break;
     }
 

@@ -177,6 +177,7 @@ class ContainerWidget : public Widget {
   // focusing; may not always equal selected widget if the topmost one is
   // transitioning out, etc.
   auto GetTopmostToolbarInfluencingWidget() -> Widget*;
+  auto HasNonGameInputChild() const -> bool;
 
   auto IsTransitioningOut() const -> bool override;
 

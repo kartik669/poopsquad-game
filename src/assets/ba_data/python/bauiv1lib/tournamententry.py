@@ -112,7 +112,7 @@ class TournamentEntryWindow(PopupWindow):
             scale=scale,
             bg_color=bg_color,
             offset=offset,
-            toolbar_visibility='menu_store_no_back',
+            toolbar_visibility='menu_minimal_no_back',
         )
 
         self._last_ad_press_time = -9999.0

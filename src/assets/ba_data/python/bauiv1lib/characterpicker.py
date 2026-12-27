@@ -195,13 +195,13 @@ class CharacterPicker(PopupWindow):
         bui.widget(edit=btn, show_buffer_top=30, show_buffer_bottom=30)
 
     def _on_store_press(self) -> None:
-        from bauiv1lib.account.signin import show_sign_in_prompt
+        pass
 
         plus = bui.app.plus
         assert plus is not None
 
         if plus.accounts.primary is None:
-            show_sign_in_prompt()
+            None
             self._transition_out()
             return
 

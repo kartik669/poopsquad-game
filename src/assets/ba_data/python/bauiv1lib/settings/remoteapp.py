@@ -51,7 +51,7 @@ class RemoteAppSettingsWindow(bui.MainWindow):
                 toolbar_visibility=(
                     'menu_minimal'
                     if uiscale is bui.UIScale.SMALL
-                    else 'menu_full'
+                    else 'menu_minimal'
                 ),
                 scale=scale,
             ),

@@ -86,7 +86,7 @@ class AdvancedSettingsWindow(bui.MainWindow):
             root_widget=bui.containerwidget(
                 size=(self._width, self._height),
                 toolbar_visibility=(
-                    'menu_full' if bui.in_main_menu() else 'menu_minimal'
+                    'menu_minimal' if bui.in_main_menu() else 'menu_minimal'
                 ),
                 scale=scale,
             ),
@@ -255,7 +255,7 @@ class AdvancedSettingsWindow(bui.MainWindow):
         from bauiv1lib.settings import vrtesting as _unused3
         from bauiv1lib.settings import nettesting as _unused4
         from bauiv1lib import appinvite as _unused5
-        from bauiv1lib import account as _unused6
+        # from bauiv1lib import account as _unused6
         from bauiv1lib import sendinfo as _unused7
         from bauiv1lib.settings import benchmarks as _unused8
         from bauiv1lib.settings import plugins as _unused9
@@ -871,13 +871,13 @@ class AdvancedSettingsWindow(bui.MainWindow):
 
     def _on_friend_promo_code_press(self) -> None:
         from bauiv1lib import appinvite
-        from bauiv1lib.account.signin import show_sign_in_prompt
+        pass
 
         plus = bui.app.plus
         assert plus is not None
 
         if plus.get_v1_account_state() != 'signed_in':
-            show_sign_in_prompt()
+            None
             return
         appinvite.handle_app_invites_press()
 

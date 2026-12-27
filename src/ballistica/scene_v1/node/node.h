@@ -11,6 +11,7 @@
 #include "ballistica/base/base.h"
 #include "ballistica/scene_v1/support/scene_v1_context.h"
 #include "ballistica/shared/foundation/object.h"
+#include "ballistica/shared/math/vector3f.h"
 #include "ballistica/shared/python/python_ref.h"
 
 namespace ballistica::scene_v1 {
@@ -204,7 +205,34 @@ class Node : public Object {
   // Called for each message received by an Node.
   virtual void HandleMessage(const char* buffer);
 
+  auto visible_only_client_id() const -> int { return visible_only_client_id_; }
+  void set_visible_only_client_id(int val) { visible_only_client_id_ = val; }
+  auto visible_only_local_slot() const -> int {
+    return visible_only_local_slot_;
+  }
+  void set_visible_only_local_slot(int val) { visible_only_local_slot_ = val; }
+  auto hidden_on_client() const -> bool { return hidden_on_client_; }
+  void set_hidden_on_client(bool val) { hidden_on_client_ = val; }
+  auto IsVisibleToViewer(int viewer_client_id, int viewer_local_slot) const
+      -> bool;
+
+  struct BeamData {
+    std::vector<Vector3f> points;
+    float width{0.05f};
+    float r{1.0f};
+    float g{1.0f};
+    float b{1.0f};
+    float a{0.9f};
+  };
+  void SetBeam(std::vector<Vector3f> points, float r, float g, float b, float a,
+               float width);
+  auto beam_data() const -> const BeamData& { return beam_data_; }
+
  private:
+  int visible_only_client_id_{-2};
+  int visible_only_local_slot_{-1};
+  bool hidden_on_client_{};
+  BeamData beam_data_;
   int64_t stream_id_{-1};
   NodeType* node_type_ = nullptr;
 

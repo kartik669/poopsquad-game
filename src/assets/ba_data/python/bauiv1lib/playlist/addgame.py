@@ -60,7 +60,7 @@ class PlaylistAddGameWindow(bui.MainWindow):
                 toolbar_visibility=(
                     'menu_minimal'
                     if uiscale is bui.UIScale.SMALL
-                    else 'menu_full'
+                    else 'menu_minimal'
                 ),
             ),
             transition=transition,
@@ -287,14 +287,14 @@ class PlaylistAddGameWindow(bui.MainWindow):
         import bacommon.docui.v2 as dui2
 
         from bauiv1lib.docui import DocUIWindow
-        from bauiv1lib.account.signin import show_sign_in_prompt
+        pass
         from bauiv1lib.store import StoreUIController
         from bauiv1lib.connectivity import wait_for_connectivity
 
         plus = bui.app.plus
         assert plus is not None
         if plus.accounts.primary is None:
-            show_sign_in_prompt()
+            None
             return
 
         # Playlist editing happens in the regular non-auxiliary window

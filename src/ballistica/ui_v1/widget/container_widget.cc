@@ -1490,12 +1490,21 @@ auto ContainerWidget::GetTopmostToolbarInfluencingWidget() -> Widget* {
   // Look for the first window that is accepting input (filters out windows
   // that are transitioning out) and also set to affect the toolbar state.
   for (auto w = widgets_.rbegin(); w != widgets_.rend(); ++w) {
-    if ((**w).IsAcceptingInput()
+    if ((**w).IsAcceptingInput() && !(**w).allows_game_input()
         && (**w).toolbar_visibility() != ToolbarVisibility::kInherit) {
       return &(**w);
     }
   }
   return nullptr;
+}
+
+auto ContainerWidget::HasNonGameInputChild() const -> bool {
+  for (const auto& w : widgets_) {
+    if (!w->allows_game_input()) {
+      return true;
+    }
+  }
+  return false;
 }
 
 void ContainerWidget::ShowWidget(Widget* w) {

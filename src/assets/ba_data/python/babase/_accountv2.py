@@ -255,7 +255,7 @@ class AccountV2Subsystem:
             if self.primary is None:
                 return (
                     False,
-                    'You must sign in to do this.',
+                    'Coming soon',
                     bacommon.cloud.JoinRejectReason.MUST_SIGN_IN.value,
                 )
         if (

@@ -53,7 +53,7 @@ class ProfileUpgradeWindow(bui.Window):
         super().__init__(
             root_widget=bui.containerwidget(
                 size=(self._width, self._height + top_extra),
-                toolbar_visibility='menu_store_no_back',
+                toolbar_visibility='menu_minimal_no_back',
                 transition=transition,
                 scale=self._base_scale,
                 stack_offset=(

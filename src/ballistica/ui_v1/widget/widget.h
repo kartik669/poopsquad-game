@@ -255,6 +255,8 @@ class Widget : public Object {
   auto id() const { return id_; }
 
   void set_in_hierarchy(bool val) { in_hierarchy_ = val; }
+  auto allows_game_input() const -> bool { return allows_game_input_; }
+  void set_allows_game_input(bool val) { allows_game_input_ = val; }
   auto source_location() const { return source_location_; }
 
  private:
@@ -299,6 +301,7 @@ class Widget : public Object {
   bool auto_select_toolbars_only_{};
   bool in_hierarchy_{};
   bool allow_preserve_selection_{true};
+  bool allows_game_input_{};
 };
 
 }  // namespace ballistica::ui_v1

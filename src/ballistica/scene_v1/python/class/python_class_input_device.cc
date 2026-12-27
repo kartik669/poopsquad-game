@@ -399,6 +399,23 @@ auto PythonClassInputDevice::IsAttachedToPlayer(PythonClassInputDevice* self)
   BA_PYTHON_CATCH;
 }
 
+auto PythonClassInputDevice::RequestPlayer(PythonClassInputDevice* self)
+    -> PyObject* {
+  BA_PYTHON_TRY;
+  assert(g_base->InLogicThread());
+  SceneV1InputDeviceDelegate* input_device =
+      self->input_device_delegate_->get();
+  if (!input_device) {
+    throw Exception(PyExcType::kInputDeviceNotFound);
+  }
+  if (!input_device->AttachedToPlayer()) {
+    input_device->input_device().RequestPlayer();
+    Py_RETURN_TRUE;
+  }
+  Py_RETURN_FALSE;
+  BA_PYTHON_CATCH;
+}
+
 auto PythonClassInputDevice::Exists(PythonClassInputDevice* self) -> PyObject* {
   BA_PYTHON_TRY;
   if (self->input_device_delegate_->exists()) {
@@ -467,6 +484,10 @@ PyMethodDef PythonClassInputDevice::tp_methods[] = {
      "Return whether this device is controlling a player of some sort.\n"
      "\n"
      "This can mean either a local player or a remote player."},
+    {"request_player", (PyCFunction)RequestPlayer, METH_NOARGS,
+     "request_player() -> bool\n"
+     "\n"
+     "Request that this input device join the current session as a player."},
     {"exists", (PyCFunction)Exists, METH_NOARGS,
      "exists() -> bool\n"
      "\n"

@@ -40,6 +40,12 @@ class BombFactory:
     #: The mesh used of a tnt box.
     tnt_mesh: bs.Mesh
 
+    #: The 3D mesh used for poop bombs.
+    poop_mesh: bs.Mesh
+
+    #: The texture used for poop bombs.
+    poop_tex: bs.Texture
+
     #: The texture used for regular bombs.
     regular_tex: bs.Texture
 
@@ -162,6 +168,23 @@ class BombFactory:
         self.land_mine_tex = classicassets.textures.land_mine.get()
         self.land_mine_lit_tex = classicassets.textures.land_mine_lit.get()
         self.tnt_tex = classicassets.textures.tnt.get()
+
+        # 3D Poop mesh & texture for normal bombs
+        try:
+            self.poop_mesh = bs.getmesh('poop')
+        except Exception:
+            self.poop_mesh = self.bomb_mesh
+
+        try:
+            self.poop_tex = classicassets.textures.poop_color.get()
+        except Exception:
+            self.poop_tex = self.regular_tex
+
+        # Custom funny cartoon sound for poop bomb explosions
+        try:
+            self.poop_explode_sound = classicassets.audio.poop_explode.get()
+        except Exception:
+            self.poop_explode_sound = classicassets.audio.splatter.get()
 
         self.hiss_sound = classicassets.audio.hiss.get()
         self.debris_fall_sound = classicassets.audio.debris_fall.get()
@@ -382,6 +405,8 @@ class Blast(bs.Actor):
         )
         if self.blast_type == 'ice':
             explosion.color = (0, 0.05, 0.4)
+        elif self.blast_type in ('normal', 'poop'):
+            explosion.color = (0.1, 0.85, 0.15)
 
         bs.timer(1.0, explosion.delete)
 
@@ -506,6 +531,46 @@ class Blast(bs.Actor):
             # It looks better if we delay a bit.
             bs.timer(0.05, emit)
 
+        elif self.blast_type in ('normal', 'poop'):
+
+            def emit() -> None:
+                # Green poop bomb splatters & slime chunks!
+                bs.emitfx(
+                    position=position,
+                    velocity=velocity,
+                    count=int(6.0 + random.random() * 8),
+                    scale=0.8,
+                    spread=0.8,
+                    chunk_type='slime',
+                )
+                bs.emitfx(
+                    position=position,
+                    velocity=velocity,
+                    count=int(6.0 + random.random() * 8),
+                    scale=0.5,
+                    spread=0.8,
+                    chunk_type='slime',
+                )
+                bs.emitfx(
+                    position=position,
+                    velocity=velocity,
+                    count=20,
+                    scale=0.6,
+                    chunk_type='slime',
+                    emit_type='stickers',
+                )
+                bs.emitfx(
+                    position=position,
+                    velocity=velocity,
+                    count=int(14.0 + random.random() * 16),
+                    scale=0.7,
+                    spread=1.2,
+                    chunk_type='spark',
+                )
+
+            # It looks better if we delay a bit.
+            bs.timer(0.05, emit)
+
         else:  # Regular or land mine bomb shrapnel.
 
             def emit() -> None:
@@ -573,7 +638,12 @@ class Blast(bs.Actor):
             # It looks better if we delay a bit.
             bs.timer(0.05, emit)
 
-        lcolor = (0.6, 0.6, 1.0) if self.blast_type == 'ice' else (1, 0.3, 0.1)
+        if self.blast_type == 'ice':
+            lcolor = (0.6, 0.6, 1.0)
+        elif self.blast_type in ('normal', 'poop'):
+            lcolor = (0.2, 0.9, 0.15)
+        else:
+            lcolor = (1, 0.3, 0.1)
         light = bs.newnode(
             'light',
             attrs={
@@ -630,6 +700,8 @@ class Blast(bs.Actor):
         )
         if self.blast_type == 'ice':
             scorch.color = (1, 1, 1.5)
+        elif self.blast_type in ('normal', 'poop'):
+            scorch.color = (0.25, 0.75, 0.15)
 
         bs.animate(scorch, 'presence', {3.000: 1, 13.000: 0})
         bs.timer(13.0, scorch.delete)
@@ -638,8 +710,11 @@ class Blast(bs.Actor):
             factory.hiss_sound.play(position=light.position)
 
         lpos = light.position
-        factory.random_explode_sound().play(position=lpos)
-        factory.debris_fall_sound.play(position=lpos)
+        if self.blast_type in ('normal', 'poop'):
+            factory.poop_explode_sound.play(position=lpos)
+        else:
+            factory.random_explode_sound().play(position=lpos)
+            factory.debris_fall_sound.play(position=lpos)
 
         bs.camerashake(intensity=5.0 if self.blast_type == 'tnt' else 1.0)
 
@@ -730,6 +805,9 @@ class Bomb(bs.Actor):
         shared = SharedObjects.get()
         factory = BombFactory.get()
 
+        if bomb_type == 'poop':
+            bomb_type = 'normal'
+
         if bomb_type not in (
             'ice',
             'impact',
@@ -746,7 +824,7 @@ class Bomb(bs.Actor):
 
         self.texture_sequence: bs.Node | None = None
 
-        if self.bomb_type == 'sticky':
+        if self.bomb_type in ('sticky', 'normal'):
             self._last_sticky_sound_time = 0.0
 
         self.blast_radius = blast_radius
@@ -797,7 +875,7 @@ class Bomb(bs.Actor):
         elif self.bomb_type == 'land_mine':
             materials = materials + (factory.land_mine_no_explode_material,)
 
-        if self.bomb_type == 'sticky':
+        if self.bomb_type in ('sticky', 'normal'):
             materials = materials + (factory.sticky_material,)
         else:
             materials = materials + (factory.normal_sound_material,)
@@ -875,17 +953,23 @@ class Bomb(bs.Actor):
                 mesh = factory.sticky_bomb_mesh
                 rtype = 'sharper'
                 rscale = 1.8
-            else:
+            elif self.bomb_type == 'ice':
                 sticky = False
                 mesh = factory.bomb_mesh
                 rtype = 'sharper'
                 rscale = 1.8
+            else:
+                # Standard normal bomb: 3D Poop model, sticky, matte organic brown!
+                sticky = True
+                mesh = factory.poop_mesh
+                rtype = 'none'
+                rscale = 0.0
             if self.bomb_type == 'ice':
                 tex = factory.ice_tex
             elif self.bomb_type == 'sticky':
                 tex = factory.sticky_tex
             else:
-                tex = factory.regular_tex
+                tex = factory.poop_tex
             self.node = bs.newnode(
                 'bomb',
                 delegate=self,
@@ -978,8 +1062,8 @@ class Bomb(bs.Actor):
                 1.25, bs.WeakCallStrict(self.handlemessage, ArmMessage())
             )
 
-        # Once we've thrown a sticky bomb we can stick to it.
-        elif self.bomb_type == 'sticky':
+        # Once we've thrown a sticky bomb or normal poop bomb we can stick to it.
+        elif self.bomb_type in ('sticky', 'normal'):
 
             def _setsticky(node: bs.Node) -> None:
                 if node:

@@ -654,7 +654,7 @@ class EditProfileWindow(
 
     def upgrade_profile(self) -> None:
         """Attempt to upgrade the profile to global."""
-        from bauiv1lib.account.signin import show_sign_in_prompt
+        pass
         from bauiv1lib.profile import upgrade as pupgrade
 
         new_name = self.getname().strip()
@@ -670,7 +670,7 @@ class EditProfileWindow(
         assert plus is not None
 
         if plus.accounts.primary is None:
-            show_sign_in_prompt()
+            None
             return
 
         pupgrade.ProfileUpgradeWindow(self)
@@ -804,7 +804,7 @@ class EditProfileWindow(
         self, *, origin_widget: bui.Widget | None = None
     ) -> bool:
         """Make sure we're signed in (requiring modern v2 accounts)."""
-        from bauiv1lib.account.signin import show_sign_in_prompt
+        pass
 
         plus = bui.app.plus
         if plus is None:
@@ -812,7 +812,7 @@ class EditProfileWindow(
             builtinassets.audio.error.get().play()
             return False
         if plus.accounts.primary is None:
-            show_sign_in_prompt(origin_widget=origin_widget)
+            None
             return False
         return True
 

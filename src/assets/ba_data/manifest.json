@@ -1,0 +1,44 @@
+{
+ "asset_package_versions": {
+  "a-0.babuiltinassets.260819": {
+   "apverid": "a-0.babuiltinassets.260819",
+   "flavor_manifests": {
+    "audio/vorbis_v1.regular": "c8948103e088159969da3b4619ae8eabf604bf1d51312feb1537df6092a9fe9d",
+    "constant": "2157782846d5bacedfe1298b906ad9b43c25565b50d39344d8924a77a5b4d35a",
+    "language/eng": "9646a91854e25966d68fad5230d3da2d859ea6a988ac044016a73724a6b9bd33",
+    "meshes/bob_v1.regular": "283ac2d3272d6e520f4ea18283b13d4cc28f970a6169868d1f61ca9f530e1950",
+    "textures/fallback_v1.gamma.regular": "c23309b508132775457218a1b005158aa2d9c31f0cfcc4f1326d58c70ce5db30"
+   }
+  },
+  "a-0.baclassicassets.260812": {
+   "apverid": "a-0.baclassicassets.260812",
+   "flavor_manifests": {
+    "audio/vorbis_v1.regular": "473f0239dd71d5306c605850c96c94005082ae080d72621a5fe0e43120ac57f9",
+    "constant": "9807fe288f0638f830336895e1391d0a0e82fb02155cad29b46278eb83b1ac05",
+    "language/eng": "46fb2a01f400d4fff4f33999be182746d5c929feafeed87a1f8c30bd90ac565c",
+    "meshes/bob_v1.regular": "62f5947665c0b4bfd5d1aaf2b6f614012ef915ea152ae96f3862a1879fe0b26a",
+    "textures/fallback_v1.gamma.regular": "69e0860adcb20d9b15cf1450d753df5e0a9969bf391a41d6b6775932499d2c5e"
+   }
+  },
+  "a-0.bacommonassets.260814": {
+   "apverid": "a-0.bacommonassets.260814",
+   "flavor_manifests": {
+    "audio/vorbis_v1.regular": "bfcd2845c5c8fbfcdf47cb926085f2806e5665701dcd165895177eb2f47ecb58",
+    "constant": "bfcd2845c5c8fbfcdf47cb926085f2806e5665701dcd165895177eb2f47ecb58",
+    "language/eng": "9353f8d4f31d7163def59a003ac8eead531696c23435c4192abf7a1a90e7da61",
+    "meshes/bob_v1.regular": "bfcd2845c5c8fbfcdf47cb926085f2806e5665701dcd165895177eb2f47ecb58",
+    "textures/fallback_v1.gamma.regular": "bfcd2845c5c8fbfcdf47cb926085f2806e5665701dcd165895177eb2f47ecb58"
+   }
+  },
+  "a-0.badocuiv2testassets.260718a": {
+   "apverid": "a-0.badocuiv2testassets.260718a",
+   "flavor_manifests": {
+    "audio/vorbis_v1.regular": "bfcd2845c5c8fbfcdf47cb926085f2806e5665701dcd165895177eb2f47ecb58",
+    "constant": "bfcd2845c5c8fbfcdf47cb926085f2806e5665701dcd165895177eb2f47ecb58",
+    "language/eng": "7ea1d7119ab6c2801b8416fcb93ea54db133c1d1f096a4c48006b243b1e0b4c2",
+    "meshes/bob_v1.regular": "bfcd2845c5c8fbfcdf47cb926085f2806e5665701dcd165895177eb2f47ecb58",
+    "textures/fallback_v1.gamma.regular": "bfcd2845c5c8fbfcdf47cb926085f2806e5665701dcd165895177eb2f47ecb58"
+   }
+  }
+ }
+}

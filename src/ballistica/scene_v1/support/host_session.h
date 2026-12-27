@@ -84,7 +84,9 @@ class HostSession : public Session {
   }  // fixme remove this
   void DumpFullState(SessionStream* out) override;
   void GetCorrectionMessages(bool blend,
-                             std::vector<std::vector<uint8_t> >* messages);
+                             std::vector<std::vector<uint8_t> >* messages,
+                             int viewer_client_id = -2);
+  auto HasFilteredVisibilityNodes() const -> bool;
   auto base_time() const -> millisecs_t { return base_time_millisecs_; }
   auto players() const -> const std::vector<Object::Ref<Player> >& {
     return players_;

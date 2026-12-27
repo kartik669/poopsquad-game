@@ -856,7 +856,61 @@ void Graphics::BuildAndPushFrameDef() {
     // Ok, we're drawing a real frame.
 
     frame_def->set_needs_clear(!g_base->app_mode()->DoesWorldFillScreen());
-    DrawWorld(frame_def);
+    if (!split_viewports_.empty() && !g_core->vr_mode()) {
+      auto& groups = frame_def->split_pass_groups();
+      while (groups.size() < split_viewports_.size()) {
+        SplitPassGroup g;
+        g.beauty_pass =
+            std::make_unique<RenderPass>(RenderPass::Type::kBeautyPass, frame_def);
+        g.beauty_pass_bg = std::make_unique<RenderPass>(
+            RenderPass::Type::kBeautyPassBG, frame_def);
+        g.overlay_3d_pass = std::make_unique<RenderPass>(
+            RenderPass::Type::kOverlay3DPass, frame_def);
+        groups.push_back(std::move(g));
+      }
+      frame_def->set_active_split_pass_count(split_viewports_.size());
+      const Rect& vbrect = virtual_bounds_rect();
+      int prev_client_id = active_viewer_client_id_;
+      int prev_local_slot = active_viewer_local_slot_;
+      for (size_t i = 0; i < split_viewports_.size(); ++i) {
+        const SplitViewportSpec& vp = split_viewports_[i];
+        SplitPassGroup& g = groups[i];
+        g.spec = vp;
+        float vpw = std::max(64.0f, vp.w * vbrect.width());
+        float vph = std::max(64.0f, vp.h * vbrect.height());
+        std::vector<Vector3f> aoi_pts{vp.cam_target};
+        g.beauty_pass->Reset();
+        g.beauty_pass->set_floor_reflection(floor_reflection_);
+        g.beauty_pass->SetSubViewportDims(vpw, vph);
+        g.beauty_pass->SetCamera(vp.cam_pos, vp.cam_target, Vector3f{0, 1, 0},
+                                 4.0f, 1000.0f, -1.0f, 40.0f, false, 0, 0, 0,
+                                 0, aoi_pts);
+        g.beauty_pass_bg->Reset();
+        g.beauty_pass_bg->SetSubViewportDims(vpw, vph);
+        g.beauty_pass_bg->SetCamera(vp.cam_pos, vp.cam_target,
+                                    Vector3f{0, 1, 0}, 4.0f, 1000.0f, -1.0f,
+                                    40.0f, false, 0, 0, 0, 0, aoi_pts);
+        g.overlay_3d_pass->Reset();
+        g.overlay_3d_pass->SetSubViewportDims(vpw, vph);
+        g.overlay_3d_pass->SetCamera(vp.cam_pos, vp.cam_target,
+                                     Vector3f{0, 1, 0}, 4.0f, 1000.0f, -1.0f,
+                                     40.0f, false, 0, 0, 0, 0, aoi_pts);
+        frame_def->SetSplitPassOverrides(g.beauty_pass.get(),
+                                         g.beauty_pass_bg.get(),
+                                         g.overlay_3d_pass.get());
+        active_viewer_client_id_ = -1;
+        active_viewer_local_slot_ = vp.local_slot;
+        DrawWorld(frame_def);
+        g.beauty_pass->Complete();
+        g.beauty_pass_bg->Complete();
+        g.overlay_3d_pass->Complete();
+      }
+      frame_def->ClearSplitPassOverrides();
+      active_viewer_client_id_ = prev_client_id;
+      active_viewer_local_slot_ = prev_local_slot;
+    } else {
+      DrawWorld(frame_def);
+    }
 
     DrawUI(frame_def);
 
@@ -880,7 +934,8 @@ void Graphics::BuildAndPushFrameDef() {
     // In high-quality modes we draw a screen-quad as a catch-all for
     // blitting the world buffer to the screen (other nodes can add their
     // own blitters such as distortion shapes which will have priority).
-    if (frame_def->quality() >= GraphicsQuality::kHigh) {
+    if (frame_def->active_split_pass_count() == 0
+        && frame_def->quality() >= GraphicsQuality::kHigh) {
       PostProcessComponent c(frame_def->blit_pass());
       c.DrawScreenQuad();
       c.Submit();

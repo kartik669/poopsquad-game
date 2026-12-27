@@ -745,14 +745,7 @@ class ClassicAppMode(AppMode):
             menu_press()
 
     def _root_ui_account_press(self) -> None:
-        from bauiv1lib.account.settings import AccountSettingsWindow
-
-        bui.app.ui_v1.auxiliary_window_activate(
-            win_type=AccountSettingsWindow,
-            win_create_call=lambda: AccountSettingsWindow(
-                origin_widget=bui.get_special_widget('account_button')
-            ),
-        )
+        pass
 
     def _root_ui_squad_press(self) -> None:
         btn = bui.get_special_widget('squad_button')
@@ -844,7 +837,7 @@ class ClassicAppMode(AppMode):
         )
 
     def _root_ui_trophy_meter_press(self) -> None:
-        from bauiv1lib.league.rankwindow import LeagueRankWindow
+        pass
 
         btn = bui.get_special_widget('trophy_meter')
 
@@ -853,7 +846,7 @@ class ClassicAppMode(AppMode):
 
         bui.app.ui_v1.auxiliary_window_activate(
             win_type=LeagueRankWindow,
-            win_create_call=lambda: LeagueRankWindow(origin_widget=btn),
+            win_create_call=lambda: None,
         )
 
     def _root_ui_level_meter_press(self) -> None:
@@ -886,7 +879,7 @@ class ClassicAppMode(AppMode):
 
     def _ensure_signed_in(self, *, origin_widget: bui.Widget | None) -> bool:
         """Make sure we're signed in (requiring modern v2 accounts)."""
-        from bauiv1lib.account.signin import show_sign_in_prompt
+        pass
 
         plus = bui.app.plus
         if plus is None:
@@ -894,7 +887,7 @@ class ClassicAppMode(AppMode):
             builtinassets.audio.error.get().play()
             return False
         if plus.accounts.primary is None:
-            show_sign_in_prompt(origin_widget=origin_widget)
+            None
             return False
         return True
 

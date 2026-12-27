@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "ballistica/base/base.h"
+#include "ballistica/base/graphics/support/frame_def.h"
 #include "ballistica/base/graphics/support/graphics_client_context.h"
 #include "ballistica/base/graphics/support/graphics_settings.h"
 #include "ballistica/shared/foundation/object.h"
@@ -589,6 +590,23 @@ class Graphics {
   }
   auto building_frame_def() const { return building_frame_def_; }
 
+  void SetViewerFilter(int client_id, int local_slot) {
+    active_viewer_client_id_ = client_id;
+    active_viewer_local_slot_ = local_slot;
+  }
+  auto active_viewer_client_id() const -> int {
+    return active_viewer_client_id_;
+  }
+  auto active_viewer_local_slot() const -> int {
+    return active_viewer_local_slot_;
+  }
+  void SetSplitViewports(const std::vector<SplitViewportSpec>& specs) {
+    split_viewports_ = specs;
+  }
+  auto split_viewports() const -> const std::vector<SplitViewportSpec>& {
+    return split_viewports_;
+  }
+
   ScreenMessages* const screenmessages;
 
  protected:
@@ -672,6 +690,9 @@ class Graphics {
   std::vector<FrameDef*> frame_def_delete_list_;
   std::vector<MeshData*> mesh_data_creates_;
   std::vector<MeshData*> mesh_data_destroys_;
+  int active_viewer_client_id_{-1};
+  int active_viewer_local_slot_{-1};
+  std::vector<SplitViewportSpec> split_viewports_;
   float fade_{};
   float res_x_{256.0f};
   float res_y_{256.0f};

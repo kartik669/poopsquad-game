@@ -99,8 +99,13 @@ auto Scene::IsOutOfBounds(float x, float y, float z) -> bool {
 }
 
 void Scene::Draw(base::FrameDef* frame_def) {
+  int viewer_client_id = g_base->graphics->active_viewer_client_id();
+  int viewer_local_slot = g_base->graphics->active_viewer_local_slot();
   // Draw our nodes.
   for (auto&& i : nodes_) {
+    if (!i->IsVisibleToViewer(viewer_client_id, viewer_local_slot)) {
+      continue;
+    }
     g_base->graphics->PreNodeDraw();
     i->Draw(frame_def);
     g_base->graphics->PostNodeDraw();
@@ -445,7 +450,17 @@ void Scene::DumpNodes(SessionStream* out) {
   }
 }
 
-auto Scene::GetCorrectionMessage(bool blended) -> std::vector<uint8_t> {
+auto Scene::HasFilteredVisibilityNodes() const -> bool {
+  for (auto&& i : nodes_) {
+    if (i->visible_only_client_id() != -2) {
+      return true;
+    }
+  }
+  return false;
+}
+
+auto Scene::GetCorrectionMessage(bool blended, int viewer_client_id)
+    -> std::vector<uint8_t> {
   // Let's loop over our nodes sending a bit of correction data.
 
   // Go through until we find at least 1 node to send corrections for,
@@ -462,6 +477,9 @@ auto Scene::GetCorrectionMessage(bool blended) -> std::vector<uint8_t> {
   for (auto&& i : nodes_) {
     Node* n = i.get();
     assert(n);
+    if (viewer_client_id != -2 && !n->IsVisibleToViewer(viewer_client_id, -1)) {
+      continue;
+    }
     if (n && !n->parts().empty()) {
       dynamic_bodies.clear();
       for (auto&& j : n->parts()) {

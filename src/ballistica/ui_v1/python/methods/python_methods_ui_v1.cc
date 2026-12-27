@@ -1459,6 +1459,7 @@ static auto PyContainerWidget(PyObject* self, PyObject* args, PyObject* keywds)
   PyObject* claim_outside_clicks_obj{Py_None};
   PyObject* darken_behind_obj{Py_None};
   PyObject* darken_behind_is_permanent_obj{Py_None};
+  PyObject* allows_game_input_obj{Py_None};
 
   static const char* kwlist[] = {"edit",
                                  "parent",
@@ -1494,10 +1495,11 @@ static auto PyContainerWidget(PyObject* self, PyObject* args, PyObject* keywds)
                                  "claims_up_down",
                                  "darken_behind",
                                  "darken_behind_is_permanent",
+                                 "allows_game_input",
                                  nullptr};
 
   if (!PyArg_ParseTupleAndKeywords(
-          args, keywds, "|OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+          args, keywds, "|OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
           const_cast<char**>(kwlist), &edit_obj, &parent_obj, &id_obj,
           &size_obj, &pos_obj, &background_obj, &selected_child_obj,
           &transition_obj, &cancel_button_obj, &start_button_obj,
@@ -1510,7 +1512,7 @@ static auto PyContainerWidget(PyObject* self, PyObject* args, PyObject* keywds)
           &scale_origin_stack_offset_obj, &toolbar_visibility_obj,
           &toolbar_cancel_button_style_obj, &on_select_call_obj,
           &claim_outside_clicks_obj, &claims_up_down_obj, &darken_behind_obj,
-          &darken_behind_is_permanent_obj)) {
+          &darken_behind_is_permanent_obj, &allows_game_input_obj)) {
     return nullptr;
   }
 
@@ -1746,6 +1748,9 @@ static auto PyContainerWidget(PyObject* self, PyObject* args, PyObject* keywds)
     widget->set_darken_behind_is_permanent(
         Python::GetBool(darken_behind_is_permanent_obj));
   }
+  if (allows_game_input_obj != Py_None) {
+    widget->set_allows_game_input(Python::GetBool(allows_game_input_obj));
+  }
 
   // Run any calls built up by UI callbacks.
   ui_op_context.Finish();
@@ -1806,7 +1811,8 @@ static PyMethodDef PyContainerWidgetDef = {
     "  claim_outside_clicks: bool | None = None,\n"
     "  claims_up_down: bool | None = None,\n"
     "  darken_behind: bool | None = None,\n"
-    "  darken_behind_is_permanent: bool | None = None) -> bauiv1.Widget\n"
+    "  darken_behind_is_permanent: bool | None = None,\n"
+    "  allows_game_input: bool | None = None) -> bauiv1.Widget\n"
     "\n"
     "Create or edit a container widget.\n"
     "\n"

@@ -354,7 +354,7 @@ class PartyQueueWindow(bui.Window):
         self, account_id: str | None, origin_widget: bui.Widget
     ) -> None:
         """A dude was clicked so we should show his account info."""
-        from bauiv1lib.account.viewer import AccountViewerWindow
+        pass
 
         if account_id is None:
             builtinassets.audio.error.get().play()
@@ -568,7 +568,7 @@ class PartyQueueWindow(bui.Window):
 
     def on_boost_press(self) -> None:
         """Boost was pressed."""
-        from bauiv1lib.account.signin import show_sign_in_prompt
+        pass
 
         plus = bui.app.plus
         assert plus is not None
@@ -576,7 +576,7 @@ class PartyQueueWindow(bui.Window):
         assert classic is not None
 
         if plus.accounts.primary is None:
-            show_sign_in_prompt()
+            None
             return
 
         if classic.tickets < self._boost_tickets:

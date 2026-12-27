@@ -800,7 +800,9 @@ void ConnectionToHost::HandleMessagePacket(const std::vector<uint8_t>& buffer) {
 
     case BA_MESSAGE_SESSION_COMMANDS:
     case BA_MESSAGE_SESSION_RESET:
-    case BA_MESSAGE_SESSION_DYNAMICS_CORRECTION: {
+    case BA_MESSAGE_SESSION_DYNAMICS_CORRECTION:
+    case BA_MESSAGE_POOPSQUAD_VISIBILITY:
+    case BA_MESSAGE_POOPSQUAD_BEAM: {
       // These commands are consumed directly by the session.
       if (client_session_.exists()) {
         client_session_->HandleSessionMessage(buffer);

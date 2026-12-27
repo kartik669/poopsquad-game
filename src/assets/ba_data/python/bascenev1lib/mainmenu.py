@@ -3,6 +3,7 @@
 """Session and Activity for displaying the main menu bg."""
 
 import time
+import math
 import random
 import weakref
 from typing import TYPE_CHECKING, override
@@ -44,6 +45,10 @@ class MainMenuActivity(bs.Activity[bs.Player, bs.Team]):
         self.map: bs.Map | None = None
         self.bot_sets: list[DemoSpazBotSet] = []
         self.trees: bs.NodeActor | None = None
+        self.poop_mascot: bs.NodeActor | None = None
+        self.mascot_eyes: list[bs.NodeActor] = []
+        self._decor_nodes: list[bs.NodeActor] = []
+        self._bob_timer: float = 0.0
         self._ts = 0.86
         self._language: str | None = None
         self._update_timer: bs.Timer | None = None
@@ -55,94 +60,14 @@ class MainMenuActivity(bs.Activity[bs.Player, bs.Team]):
     def on_transition_in(self) -> None:
         super().on_transition_in()
 
-        from bascenev1lib.maps import ThePad
+        # -------------------------------------------------------------
+        # POOPSQUAD 3D ENVIRONMENT (MATCHING REFERENCE IMAGE)
+        # -------------------------------------------------------------
+        from bascenev1lib.poopsquad_env import PoopSquadMenuEnvironment
 
-        ThePad.preload()
-        self.map = ThePad(main_menu_style=True)
+        self.environment = PoopSquadMenuEnvironment()
 
-        random.seed(123)
-        app = bs.app
-        env = app.env
-        assert app.classic is not None
-
-        plus = bs.app.plus
-        assert plus is not None
-
-        # Throw up some text that only clients can see so they know that
-        # the host is navigating menus while they're just staring at an
-        # empty-ish screen.
-        tval = classicassets.strings.main_menu.host_navigating_menus(
-            host=plus.get_v1_account_display_string()
-        )
-        self._host_is_navigating_text = bs.NodeActor(
-            bs.newnode(
-                'text',
-                attrs={
-                    'text': tval,
-                    'client_only': True,
-                    'position': (0, -200),
-                    'flatness': 1.0,
-                    'h_align': 'center',
-                },
-            )
-        )
-        if not self._did_initial_transition and self.my_name is not None:
-            assert self.my_name.node
-            bs.animate(self.my_name.node, 'opacity', {2.3: 0, 3.0: 1.0})
-
-        # Throw in test build info.
-        self.beta_info = self.beta_info_2 = None
-        badge_text: bs.LangStr | str | None = None
-        if env.variant is type(env.variant).TEST_BUILD:
-            badge_text = classicassets.strings.main_menu.test_build
-        if badge_text is not None:
-            pos = (230, 35)
-            self.beta_info = bs.NodeActor(
-                bs.newnode(
-                    'text',
-                    attrs={
-                        'v_attach': 'center',
-                        'h_align': 'center',
-                        'color': (1, 1, 1, 1),
-                        'shadow': 0.5,
-                        'flatness': 0.5,
-                        'scale': 1,
-                        'vr_depth': -60,
-                        'position': pos,
-                        'text': badge_text,
-                    },
-                )
-            )
-            if not self._did_initial_transition:
-                assert self.beta_info.node
-                bs.animate(self.beta_info.node, 'opacity', {1.3: 0, 1.8: 1.0})
-
-        trees_mesh = classicassets.meshes.trees.get()
-        trees_texture = classicassets.textures.trees_color.get()
-
-        gnode = self.globalsnode
-        gnode.camera_mode = 'rotate'
-
-        tint = (1.14, 1.1, 1.0)
-        gnode.tint = tint
-        gnode.ambient_color = (1.06, 1.04, 1.03)
-        gnode.vignette_outer = (0.45, 0.55, 0.54)
-        gnode.vignette_inner = (0.99, 0.98, 0.98)
-
-        self.trees = bs.NodeActor(
-            bs.newnode(
-                'terrain',
-                attrs={
-                    'mesh': trees_mesh,
-                    'lighting': False,
-                    'reflection': 'char',
-                    'reflection_scale': [0.1],
-                    'color_texture': trees_texture,
-                },
-            )
-        )
-
-        self._update_timer = bs.Timer(0.1, self._update, repeat=True)
+        self._update_timer = bs.Timer(0.05, self._update, repeat=True)
         self._update()
 
         # Hopefully this won't hitch but lets space these out anyway.
@@ -159,12 +84,17 @@ class MainMenuActivity(bs.Activity[bs.Player, bs.Team]):
             3.12, self._update_attract_mode, repeat=True
         )
 
-        app.classic.invoke_main_menu_ui()
+        assert bs.app.classic is not None
+        bs.app.classic.invoke_main_menu_ui()
 
     def _update(self) -> None:
         # pylint: disable=too-many-statements
         app = bs.app
         assert app.classic is not None
+
+        # Update 3D PoopSquad environment animations
+        if hasattr(self, 'environment') and self.environment:
+            self.environment.update()
 
         # Update logo in case it changes.
         if self._logo_node:
@@ -276,104 +206,43 @@ class MainMenuActivity(bs.Activity[bs.Player, bs.Team]):
                     rotate=-7,
                 )
             else:
-                base_x = -170
-                x = base_x - 20
-                spacing = 55 * base_scale
-                y_extra = 0
-                xv1 = x
+                y_extra = 0.0
                 delay1 = delay
+
+                # POOPSQUAD letters: optically kerned & balanced on one clean centered line
+                white_col = (1.2, 1.2, 1.2, 1.0)
+                # Each tuple: (character, optical_advance_width)
+                letters_config = [
+                    ('P', 43.0),
+                    ('O', 45.0),
+                    ('O', 45.0),
+                    ('P', 44.0),
+                    ('S', 45.0),
+                    ('Q', 48.0),
+                    ('U', 46.0),
+                    ('A', 51.0),  # Increased advance width so A and D never overlap!
+                    ('D', 0.0),
+                ]
+
+                # Calculate exact total span for 100% horizontal centering at X = 0.0
+                total_span = sum(adv for _, adv in letters_config) * base_scale
+                start_x = -0.5 * total_span
+
                 for shadow in (True, False):
-                    x = xv1
+                    x = start_x
                     delay = delay1
-                    self._make_word(
-                        'B',
-                        x - 50,
-                        y - 23 + 0.8 * y_extra,
-                        scale=1.3 * base_scale,
-                        delay=delay,
-                        vr_depth_offset=3,
-                        shadow=shadow,
-                    )
-                    x += spacing
-                    delay += delay_inc
-                    self._make_word(
-                        'm',
-                        x,
-                        y + y_extra,
-                        delay=delay,
-                        scale=base_scale,
-                        shadow=shadow,
-                    )
-                    x += spacing * 1.25
-                    delay += delay_inc
-                    self._make_word(
-                        'b',
-                        x,
-                        y + y_extra - 10,
-                        delay=delay,
-                        scale=1.1 * base_scale,
-                        vr_depth_offset=5,
-                        shadow=shadow,
-                    )
-                    x += spacing * 0.85
-                    delay += delay_inc
-                    self._make_word(
-                        'S',
-                        x,
-                        y - 25 + 0.8 * y_extra,
-                        scale=1.35 * base_scale,
-                        delay=delay,
-                        vr_depth_offset=14,
-                        shadow=shadow,
-                    )
-                    x += spacing
-                    delay += delay_inc
-                    self._make_word(
-                        'q',
-                        x,
-                        y + y_extra,
-                        delay=delay,
-                        scale=base_scale,
-                        shadow=shadow,
-                    )
-                    x += spacing * 0.9
-                    delay += delay_inc
-                    self._make_word(
-                        'u',
-                        x,
-                        y + y_extra,
-                        delay=delay,
-                        scale=base_scale,
-                        vr_depth_offset=7,
-                        shadow=shadow,
-                    )
-                    x += spacing * 0.9
-                    delay += delay_inc
-                    self._make_word(
-                        'a',
-                        x,
-                        y + y_extra,
-                        delay=delay,
-                        scale=base_scale,
-                        shadow=shadow,
-                    )
-                    x += spacing * 0.64
-                    delay += delay_inc
-                    self._make_word(
-                        'd',
-                        x,
-                        y + y_extra - 10,
-                        delay=delay,
-                        scale=1.1 * base_scale,
-                        vr_depth_offset=6,
-                        shadow=shadow,
-                    )
-                self._make_logo(
-                    base_x - 28,
-                    125 + y + 1.2 * y_extra,
-                    0.32 * base_scale,
-                    delay=base_delay,
-                )
+                    for char, adv_w in letters_config:
+                        self._make_word(
+                            char,
+                            x,
+                            y + y_extra,
+                            scale=1.15 * base_scale,
+                            delay=delay,
+                            shadow=shadow,
+                            color=white_col,
+                        )
+                        x += adv_w * base_scale
+                        delay += delay_inc
 
     def _make_word(
         self,
@@ -385,6 +254,7 @@ class MainMenuActivity(bs.Activity[bs.Player, bs.Team]):
         delay: float = 0.0,
         vr_depth_offset: float = 0.0,
         shadow: bool = False,
+        color: tuple[float, float, float, float] | None = None,
     ) -> None:
         # pylint: disable=too-many-branches
         if shadow:
@@ -394,7 +264,7 @@ class MainMenuActivity(bs.Activity[bs.Player, bs.Team]):
                     attrs={
                         'position': (x, y),
                         'big': True,
-                        'color': (0.0, 0.0, 0.2, 0.08),
+                        'color': (0.0, 0.0, 0.15, 0.12),
                         'tilt_translate': 0.09,
                         'opacity_scales_shadow': False,
                         'shadow': 0.2,
@@ -408,13 +278,14 @@ class MainMenuActivity(bs.Activity[bs.Player, bs.Team]):
             )
             self._word_actors.append(word_obj)
         else:
+            txt_color = color if color is not None else (1.2, 1.15, 1.15, 1.0)
             word_obj = bs.NodeActor(
                 bs.newnode(
                     'text',
                     attrs={
                         'position': (x, y),
                         'big': True,
-                        'color': (1.2, 1.15, 1.15, 1.0),
+                        'color': txt_color,
                         'tilt_translate': 0.11,
                         'shadow': 0.2,
                         'vr_depth': -40 + vr_depth_offset,

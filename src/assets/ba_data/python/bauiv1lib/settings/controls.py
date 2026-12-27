@@ -121,12 +121,12 @@ class ControlsSettingsWindow(bui.MainWindow):
                 size=(width, height),
                 scale=scale,
                 toolbar_visibility=(
-                    'menu_full' if bui.in_main_menu() else 'menu_minimal'
+                    'menu_minimal' if bui.in_main_menu() else 'menu_minimal'
                 ),
                 # toolbar_visibility=(
                 #     'menu_minimal'
                 #     if uiscale is bui.UIScale.SMALL
-                #     else 'menu_full'
+                #     else 'menu_minimal'
                 # ),
             ),
             transition=transition,

@@ -3376,6 +3376,40 @@ void RendererGL::CardboardDisableScissor() { glDisable(GL_SCISSOR_TEST); }
 
 void RendererGL::CardboardEnableScissor() { glEnable(GL_SCISSOR_TEST); }
 
+void RendererGL::PushSubViewport(RenderTarget* target, float nl, float nb,
+                                 float nw, float nh) {
+  assert(g_base->app_adapter->InGraphicsContext());
+  Rect cr = target->content_rect();
+  auto vx = static_cast<GLint>(cr.l + nl * cr.width());
+  auto vy = static_cast<GLint>(cr.b + nb * cr.height());
+  auto vw = static_cast<GLsizei>(std::max(1.0f, nw * cr.width()));
+  auto vh = static_cast<GLsizei>(std::max(1.0f, nh * cr.height()));
+  SetViewport_(vx, vy, vw, vh);
+  glEnable(GL_SCISSOR_TEST);
+  glScissor(vx, vy, vw, vh);
+  SetDepthWriting(true);
+  glClearColor(0.03f, 0.06f, 0.04f, 1.0f);
+  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+  BA_DEBUG_CHECK_GL_ERROR;
+}
+
+void RendererGL::PopSubViewport(RenderTarget* target) {
+  assert(g_base->app_adapter->InGraphicsContext());
+  if (scissor_rects_.empty()) {
+    glDisable(GL_SCISSOR_TEST);
+  }
+  if (target->content_rect_is_full()) {
+    SetViewport_(0, 0, static_cast<GLsizei>(target->physical_width()),
+                 static_cast<GLsizei>(target->physical_height()));
+  } else {
+    Rect cr = target->content_rect();
+    SetViewport_(static_cast<GLint>(cr.l), static_cast<GLint>(cr.b),
+                 static_cast<GLsizei>(cr.width()),
+                 static_cast<GLsizei>(cr.height()));
+  }
+  BA_DEBUG_CHECK_GL_ERROR;
+}
+
 void RendererGL::VREyeRenderBegin() {
   assert(g_core->vr_mode());
 

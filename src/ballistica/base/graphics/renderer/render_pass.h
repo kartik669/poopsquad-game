@@ -116,6 +116,14 @@ class RenderPass {
   auto HasDrawCommands() const -> bool;
   void Complete();
   void Reset();
+  void SetSubViewportDims(float width, float height) {
+    physical_width_ = width;
+    physical_height_ = height;
+    virtual_width_ = width;
+    virtual_height_ = height;
+    render_rect_ = Rect(0.0f, 0.0f, width, height);
+    bounds_rect_ = Rect(0.0f, 0.0f, width, height);
+  }
 
   // Whether this pass draws stuff from the per-shader command lists
   auto UsesWorldLists() const -> bool {

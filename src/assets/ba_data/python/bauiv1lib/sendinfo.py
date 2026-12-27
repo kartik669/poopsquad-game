@@ -59,7 +59,7 @@ class SendInfoWindow(bui.MainWindow):
             root_widget=bui.containerwidget(
                 size=(width, height),
                 toolbar_visibility=(
-                    'menu_full' if bui.in_main_menu() else 'menu_minimal'
+                    'menu_minimal' if bui.in_main_menu() else 'menu_minimal'
                 ),
                 scale=scale,
             ),

@@ -312,6 +312,7 @@ if TYPE_CHECKING:
         player_death: SoundHandle
         player_left: SoundHandle
         pop01: SoundHandle
+        poop_explode: SoundHandle
         powerup01: SoundHandle
         punch_strong01: SoundHandle
         punch_strong02: SoundHandle
@@ -12086,6 +12087,7 @@ _TREE = {
         'player_death': 's',
         'player_left': 's',
         'pop01': 's',
+        'poop_explode': 's',
         'powerup01': 's',
         'punch_strong01': 's',
         'punch_strong02': 's',
@@ -14247,6 +14249,7 @@ _TREE = {
         'superhero_icon': 't',
         'superhero_icon_color_mask': 't',
         'the_pad_level_color': 't',
+        'poop_color': 't',
         'the_pad_preview': 't',
         'ticket_roll': 't',
         'ticket_roll_big': 't',

@@ -2,9 +2,12 @@
 
 #include "ballistica/scene_v1/node/node.h"
 
+#include <cmath>
 #include <string>
 #include <vector>
 
+#include "ballistica/base/assets/assets.h"
+#include "ballistica/base/graphics/component/simple_component.h"
 #include "ballistica/base/python/support/python_context_call.h"
 #include "ballistica/core/core.h"
 #include "ballistica/scene_v1/dynamics/part.h"
@@ -87,8 +90,83 @@ auto Node::GetResyncData() -> std::vector<uint8_t> { return {}; }
 
 void Node::ApplyResyncData(const std::vector<uint8_t>& data) {}
 
-void Node::Draw(base::FrameDef* frame_def) {}
+void Node::SetBeam(std::vector<Vector3f> points, float r, float g, float b,
+                   float a, float width) {
+  beam_data_.points = std::move(points);
+  beam_data_.r = r;
+  beam_data_.g = g;
+  beam_data_.b = b;
+  beam_data_.a = a;
+  beam_data_.width = width;
+}
+
+void Node::Draw(base::FrameDef* frame_def) {
+#if !BA_HEADLESS_BUILD
+  if (beam_data_.points.size() >= 2 && beam_data_.a > 0.001f
+      && beam_data_.width > 0.0f) {
+    base::SimpleComponent c(frame_def->beauty_pass());
+    c.SetTransparent(true);
+    c.SetPremultiplied(true);
+    c.SetColor(beam_data_.r * beam_data_.a, beam_data_.g * beam_data_.a,
+               beam_data_.b * beam_data_.a, beam_data_.a * 0.85f);
+    c.SetTexture(
+        g_base->assets->BuiltinTexture(base::BuiltinTextureID::kTexturesWhite));
+    auto* box_mesh =
+        g_base->assets->BuiltinMesh(base::BuiltinMeshID::kMeshesLocatorBox);
+    const auto& pts = beam_data_.points;
+    for (size_t i = 0; i + 1 < pts.size(); ++i) {
+      Vector3f a = pts[i];
+      Vector3f b = pts[i + 1];
+      Vector3f d = b - a;
+      float xz_len = std::sqrt(d.x * d.x + d.z * d.z);
+      float full_len = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
+      if (full_len < 1e-4f) {
+        continue;
+      }
+      Vector3f mid = (a + b) * 0.5f;
+      float yaw_deg = std::atan2(d.x, d.z) * (180.0f / 3.14159265f);
+      float pitch_deg = -std::atan2(d.y, xz_len) * (180.0f / 3.14159265f);
+      auto xf = c.ScopedTransform();
+      c.Translate(mid.x, mid.y, mid.z);
+      c.Rotate(yaw_deg, 0.0f, 1.0f, 0.0f);
+      if (std::abs(pitch_deg) > 0.01f) {
+        c.Rotate(pitch_deg, 1.0f, 0.0f, 0.0f);
+      }
+      c.Scale(beam_data_.width, beam_data_.width, full_len);
+      c.DrawMeshAsset(box_mesh);
+    }
+    // Highlight bounce vertices clearly
+    for (size_t i = 1; i + 1 < pts.size(); ++i) {
+      auto xf = c.ScopedTransform();
+      c.Translate(pts[i].x, pts[i].y, pts[i].z);
+      float jw = beam_data_.width * 2.1f;
+      c.Scale(jw, jw, jw);
+      c.DrawMeshAsset(box_mesh);
+    }
+    c.Submit();
+  }
+#endif  // !BA_HEADLESS_BUILD
+}
 void Node::OnCreate() {}
+
+auto Node::IsVisibleToViewer(int viewer_client_id, int viewer_local_slot) const
+    -> bool {
+  if (hidden_on_client_) {
+    return false;
+  }
+  if (visible_only_client_id_ == -99) {
+    return false;
+  }
+  if (visible_only_client_id_ != -2
+      && visible_only_client_id_ != viewer_client_id) {
+    return false;
+  }
+  if (viewer_local_slot >= 0 && visible_only_local_slot_ >= 0
+      && visible_only_local_slot_ != viewer_local_slot) {
+    return false;
+  }
+  return true;
+}
 
 auto Node::GetObjectDescription() const -> std::string {
   return "<ballistica::Node #" + std::to_string(id()) + " \""

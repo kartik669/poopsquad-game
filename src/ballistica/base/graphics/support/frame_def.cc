@@ -116,6 +116,8 @@ void FrameDef::Reset() {
   }
   overlay_3d_pass_->Reset();
   blit_pass_->Reset();
+  ClearSplitPassOverrides();
+  active_split_pass_count_ = 0;
   beauty_pass_->set_floor_reflection(g_base->graphics->floor_reflection());
 }
 

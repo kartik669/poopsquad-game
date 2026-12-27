@@ -58,7 +58,9 @@ class Scene : public Object {
   auto has_bg_cover() const -> bool { return (bg_cover_count_ > 0); }
   void Dump(SessionStream* out);
   void DumpNodes(SessionStream* out);
-  auto GetCorrectionMessage(bool blended) -> std::vector<uint8_t>;
+  auto GetCorrectionMessage(bool blended, int viewer_client_id = -2)
+      -> std::vector<uint8_t>;
+  auto HasFilteredVisibilityNodes() const -> bool;
 
   void SetOutputStream(SessionStream* val);
   auto stream_id() const -> int64_t { return stream_id_; }

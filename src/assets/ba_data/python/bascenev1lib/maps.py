@@ -38,6 +38,7 @@ def register_all_maps() -> None:
         StepRightUp,
         Courtyard,
         Rampage,
+        PoopSquadOctagon,
     ]:
         bs.register_map(maptype)
 
@@ -1844,3 +1845,117 @@ class Rampage(bs.Map):
         xpos = (point.x - box_position[0]) / box_scale[0]
         zpos = (point.z - box_position[2]) / box_scale[2]
         return xpos < -0.5 or xpos > 0.5 or zpos < -0.5 or zpos > 0.5
+
+
+class PoopSquadOctagon(bs.Map):
+    """Enclosed octagonal industrial arena with 3 collapsible floor rings."""
+
+    from bascenev1lib.mapdata import poopsquad_octagon as defs
+
+    name = 'PoopSquad Arena'
+
+    @override
+    @classmethod
+    def get_play_types(cls) -> list[str]:
+        """Return valid play types for this map."""
+        return ['melee', 'poopsquad_survival']
+
+    @override
+    @classmethod
+    def get_preview_texture(cls) -> bauiv1.Texture:
+        import bauiv1 as bui
+
+        return bui.gettexture('poopsquad_floor_center')
+
+    @override
+    @classmethod
+    def on_preload(cls) -> Any:
+        wall_mat = bs.Material()
+        wall_mat.add_actions(('modify_part_collision', 'friction', 0.0))
+        wall_mat.add_actions(('modify_part_collision', 'bounce', 0.15))
+        return {
+            'fence_mesh': bs.getmesh('poopsquad_arena_fence'),
+            'fence_col': bs.getcollisionmesh('poopsquad_arena_fence'),
+            'fence_tex': bs.gettexture('poopsquad_fence'),
+            'outer_mesh': bs.getmesh('poopsquad_arena_outer_ring'),
+            'outer_col': bs.getcollisionmesh('poopsquad_arena_outer_ring'),
+            'outer_tex': bs.gettexture('poopsquad_floor_outer'),
+            'middle_mesh': bs.getmesh('poopsquad_arena_middle_ring'),
+            'middle_col': bs.getcollisionmesh('poopsquad_arena_middle_ring'),
+            'middle_tex': bs.gettexture('poopsquad_floor_middle'),
+            'center_mesh': bs.getmesh('poopsquad_arena_center'),
+            'center_col': bs.getcollisionmesh('poopsquad_arena_center'),
+            'center_tex': bs.gettexture('poopsquad_floor_center'),
+            'kill_col': bs.getcollisionmesh('poopsquad_kill_zone'),
+            'wall_mat': wall_mat,
+        }
+
+    def __init__(self) -> None:
+        super().__init__()
+        shared = SharedObjects.get()
+
+        # Center hexagonal platform (permanent until GAME_OVER)
+        self.node = bs.newnode(
+            'terrain',
+            delegate=self,
+            attrs={
+                'collision_mesh': self.preloaddata['center_col'],
+                'mesh': self.preloaddata['center_mesh'],
+                'color_texture': self.preloaddata['center_tex'],
+                'materials': [shared.footing_material],
+            },
+        )
+        # Middle floor ring (collapses in 2nd shrink)
+        self.middle_ring_node = bs.newnode(
+            'terrain',
+            attrs={
+                'collision_mesh': self.preloaddata['middle_col'],
+                'mesh': self.preloaddata['middle_mesh'],
+                'color_texture': self.preloaddata['middle_tex'],
+                'materials': [shared.footing_material],
+            },
+        )
+        # Outer floor ring (collapses in 1st shrink)
+        self.outer_ring_node = bs.newnode(
+            'terrain',
+            attrs={
+                'collision_mesh': self.preloaddata['outer_col'],
+                'mesh': self.preloaddata['outer_mesh'],
+                'color_texture': self.preloaddata['outer_tex'],
+                'materials': [shared.footing_material],
+            },
+        )
+        # Permanent outer octagonal chain-link enclosure & walls (never shrinks)
+        self.fence_node = bs.newnode(
+            'terrain',
+            attrs={
+                'collision_mesh': self.preloaddata['fence_col'],
+                'mesh': self.preloaddata['fence_mesh'],
+                'color_texture': self.preloaddata['fence_tex'],
+                'materials': [self.preloaddata['wall_mat']],
+            },
+        )
+        # Invisible bottom kill zone beneath entire arena
+        self.kill_zone_node = bs.newnode(
+            'terrain',
+            attrs={
+                'collision_mesh': self.preloaddata['kill_col'],
+                'materials': [shared.death_material],
+            },
+        )
+
+        # Moody PoopSquad green-void industrial lighting for strong contrast
+        gnode = bs.getactivity().globalsnode
+        gnode.tint = (0.98, 1.06, 0.98)
+        gnode.ambient_color = (0.90, 1.05, 0.92)
+        gnode.vignette_outer = (0.18, 0.32, 0.22)
+        gnode.vignette_inner = (0.85, 0.92, 0.88)
+
+    @override
+    def is_point_near_edge(self, point: bs.Vec3, running: bool = False) -> bool:
+        from bascenev1lib.poopsquad.arena import is_inside_octagon
+        from bascenev1lib.poopsquad.constants import OUTER_WALL_APOTHEM
+
+        margin = 1.6 if running else 1.0
+        return not is_inside_octagon(point.x, point.z, OUTER_WALL_APOTHEM - margin)
+

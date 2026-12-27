@@ -28,7 +28,7 @@ class PopupWindow:
         toolbar_visibility: Literal[
             'inherit',
             'menu_minimal_no_back',
-            'menu_store_no_back',
+            'menu_minimal_no_back',
         ] = 'menu_minimal_no_back',
         edge_buffer_scale: float = 1.0,
         darken_behind: bool = True,

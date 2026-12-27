@@ -50,7 +50,7 @@ class PlaylistEditWindow(bui.MainWindow):
                 toolbar_visibility=(
                     'menu_minimal_no_back'
                     if uiscale is bui.UIScale.SMALL
-                    else 'menu_full'
+                    else 'menu_minimal'
                 ),
             ),
             transition=transition,

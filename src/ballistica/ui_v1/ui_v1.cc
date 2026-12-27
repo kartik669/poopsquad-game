@@ -72,11 +72,12 @@ auto UIV1FeatureSet::Import() -> UIV1FeatureSet* {
 void UIV1FeatureSet::DoShowURL(const std::string& url) { python->ShowURL(url); }
 
 bool UIV1FeatureSet::IsMainUIVisible() {
-  // We consider anything on our screen or overlay stacks to be a 'main ui'.
+  // We consider anything on our screen or overlay stacks to be a 'main ui',
+  // except passive HUD overlays that explicitly allow game/join input.
   auto* screen_root = screen_root_widget();
   auto* overlay_root = overlay_root_widget();
-  return ((screen_root && screen_root->HasChildren())
-          || (overlay_root && overlay_root->HasChildren()));
+  return ((screen_root && screen_root->HasNonGameInputChild())
+          || (overlay_root && overlay_root->HasNonGameInputChild()));
 }
 
 bool UIV1FeatureSet::BackPressWouldNavigate() {
@@ -246,10 +247,12 @@ void UIV1FeatureSet::AddWidget(Widget* w, ContainerWidget* parent) {
   // bit hacky, but it works for now.
   auto* screen_root_widget = screen_root_widget_.get();
   auto* overlay_root_widget = overlay_root_widget_.get();
-  if ((screen_root_widget && !screen_root_widget->HasChildren()
-       && parent == screen_root_widget)
-      || (overlay_root_widget && !overlay_root_widget->HasChildren()
-          && parent == overlay_root_widget)) {
+  if (!w->allows_game_input()
+      && ((screen_root_widget && !screen_root_widget->HasNonGameInputChild()
+           && parent == screen_root_widget)
+          || (overlay_root_widget
+              && !overlay_root_widget->HasNonGameInputChild()
+              && parent == overlay_root_widget))) {
     g_base->input->ResetHoldStates();
   }
 

@@ -265,6 +265,14 @@ def get_default_free_for_all_playlist() -> PlaylistType:
     return [
         {
             'settings': {
+                'Aim Timer': 6.5,
+                'Progressive Shrink': True,
+                'map': 'PoopSquad Arena',
+            },
+            'type': 'bascenev1lib.game.poopsquad_survival.PoopSquadSurvivalGame',
+        },
+        {
+            'settings': {
                 'Epic Mode': False,
                 'Kills to Win Per Player': 10,
                 'Respawn Times': 1.0,

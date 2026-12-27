@@ -172,6 +172,9 @@ class Renderer {
   virtual void RenderFrameDefEnd() = 0;
   virtual void CardboardDisableScissor() = 0;
   virtual void CardboardEnableScissor() = 0;
+  virtual void PushSubViewport(RenderTarget* target, float nl, float nb,
+                               float nw, float nh) {}
+  virtual void PopSubViewport(RenderTarget* target) {}
 
 #if BA_VR_BUILD
   void VRTransformToRightHand();

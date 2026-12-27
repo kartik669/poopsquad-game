@@ -97,7 +97,7 @@ class PlaylistBrowserWindow(bui.MainWindow):
                 toolbar_visibility=(
                     'menu_minimal'
                     if playlist_select_context is not None
-                    else 'menu_full'
+                    else 'menu_minimal'
                 ),
                 scale=scale,
             ),

@@ -43,14 +43,15 @@ def get_player_profile_icon(profilename: str) -> str:
     (non-account profiles only)
     """
     appconfig = babase.app.config
+    profiles_cfg = appconfig.get('Player Profiles', {})
     icon: str
     try:
-        is_global = appconfig['Player Profiles'][profilename]['global']
+        is_global = profiles_cfg[profilename]['global']
     except KeyError:
         is_global = False
     if is_global:
         try:
-            icon = appconfig['Player Profiles'][profilename]['icon']
+            icon = profiles_cfg[profilename]['icon']
         except KeyError:
             icon = babase.charstr(babase.SpecialChar.LOGO)
     else:
@@ -64,7 +65,7 @@ def get_player_profile_colors(
     """Given a profile, return colors for them."""
     appconfig = babase.app.config
     if profiles is None:
-        profiles = appconfig['Player Profiles']
+        profiles = appconfig.get('Player Profiles', {})
 
     # Special case: when being asked for a random color in kiosk mode,
     # always return default purple.

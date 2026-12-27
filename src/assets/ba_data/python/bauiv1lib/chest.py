@@ -110,7 +110,7 @@ class ChestWindow(bui.MainWindow):
         super().__init__(
             root_widget=bui.containerwidget(
                 size=(self._width, self._height),
-                toolbar_visibility='menu_full',
+                toolbar_visibility='menu_minimal',
                 toolbar_cancel_button_style=(
                     'close' if auxiliary_style else 'back'
                 ),

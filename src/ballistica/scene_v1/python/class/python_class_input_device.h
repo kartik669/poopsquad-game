@@ -38,6 +38,7 @@ class PythonClassInputDevice : public PythonClass {
   static auto GetV1AccountName(PythonClassInputDevice* self, PyObject* args,
                                PyObject* keywds) -> PyObject*;
   static auto IsAttachedToPlayer(PythonClassInputDevice* self) -> PyObject*;
+  static auto RequestPlayer(PythonClassInputDevice* self) -> PyObject*;
   static auto Exists(PythonClassInputDevice* self) -> PyObject*;
   static auto GetAxisName(PythonClassInputDevice* self, PyObject* args,
                           PyObject* keywds) -> PyObject*;

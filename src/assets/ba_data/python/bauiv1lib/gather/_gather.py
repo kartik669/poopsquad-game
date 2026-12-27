@@ -63,11 +63,8 @@ class GatherWindow(bui.MainWindow):
     class TabID(Enum):
         """Our available tab types."""
 
-        ABOUT = 'about'
-        INTERNET = 'internet'
         PRIVATE = 'private'
         NEARBY = 'nearby'
-        MANUAL = 'manual'
 
     def __init__(
         self,
@@ -75,10 +72,7 @@ class GatherWindow(bui.MainWindow):
         origin_widget: bui.Widget | None = None,
     ):
         # pylint: disable=cyclic-import
-        from bauiv1lib.gather.abouttab import AboutGatherTab
-        from bauiv1lib.gather.manualtab import ManualGatherTab
         from bauiv1lib.gather.privatetab import PrivateGatherTab
-        from bauiv1lib.gather.publictab import PublicGatherTab
         from bauiv1lib.gather.nearbytab import NearbyGatherTab
 
         plus = bui.app.plus
@@ -126,9 +120,7 @@ class GatherWindow(bui.MainWindow):
             root_widget=bui.containerwidget(
                 size=(self._width, self._height),
                 toolbar_visibility=(
-                    'menu_tokens'
-                    if uiscale is bui.UIScale.SMALL
-                    else 'menu_full'
+                    'menu_minimal'
                 ),
                 scale=scale,
             ),
@@ -181,20 +173,9 @@ class GatherWindow(bui.MainWindow):
 
         # Build up the set of tabs we want.
         tabdefs: list[tuple[GatherWindow.TabID, bui.Lstr | bui.LangStr]] = [
-            (self.TabID.ABOUT, classicassets.strings.gather.about)
+            (self.TabID.PRIVATE, classicassets.strings.gather.private),
+            (self.TabID.NEARBY, classicassets.strings.gather.nearby)
         ]
-        if plus.get_v1_account_misc_read_val('enablePublicParties', True):
-            tabdefs.append(
-                (
-                    self.TabID.INTERNET,
-                    classicassets.strings.gather.public,
-                )
-            )
-        tabdefs.append(
-            (self.TabID.PRIVATE, classicassets.strings.gather.private)
-        )
-        tabdefs.append((self.TabID.NEARBY, classicassets.strings.gather.nearby))
-        tabdefs.append((self.TabID.MANUAL, classicassets.strings.gather.manual))
 
         tab_inset = 250.0 if uiscale is bui.UIScale.SMALL else 100.0
 
@@ -212,10 +193,7 @@ class GatherWindow(bui.MainWindow):
 
         # Now instantiate handlers for these tabs.
         tabtypes: dict[GatherWindow.TabID, type[GatherTab]] = {
-            self.TabID.ABOUT: AboutGatherTab,
-            self.TabID.MANUAL: ManualGatherTab,
             self.TabID.PRIVATE: PrivateGatherTab,
-            self.TabID.INTERNET: PublicGatherTab,
             self.TabID.NEARBY: NearbyGatherTab,
         }
         self._tabs: dict[GatherWindow.TabID, GatherTab] = {}
@@ -342,7 +320,7 @@ class GatherWindow(bui.MainWindow):
             for tab in self._tabs.values():
                 tab.restore_state()
 
-            current_tab = self.TabID.ABOUT
+            current_tab = self.TabID.PRIVATE
             gather_tab_val = bui.app.config.get('Gather Tab')
             try:
                 stored_tab = self.TabID(gather_tab_val)
